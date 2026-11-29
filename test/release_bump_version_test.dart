@@ -4,6 +4,20 @@ import 'package:test/test.dart';
 
 import '../scripts/release/bump_version.dart';
 
+Directory _createTempDir() {
+  final dir = Directory.systemTemp.createTempSync('profanity_test_');
+  addTearDown(() {
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  });
+  return dir;
+}
+
+Directory _createTempPackage(String pubspecContent) {
+  final dir = _createTempDir();
+  File('${dir.path}/pubspec.yaml').writeAsStringSync(pubspecContent);
+  return dir;
+}
+
 void main() {
   group('PackageVersion', () {
     test('creates instance directly with const constructor', () {
@@ -48,27 +62,23 @@ void main() {
       expect(() => PackageVersion.parse('1.a.0'), throwsFormatException);
       expect(() => PackageVersion.parse('v1.0.0'), throwsFormatException);
       expect(() => PackageVersion.parse('-1.0.0'), throwsFormatException);
+      expect(() => PackageVersion.parse('1.2.3+abc'), throwsFormatException);
     });
 
-    test('bumps patch correctly and clears build number', () {
-      final v = PackageVersion.parse('1.1.0+99');
-      final bumped = v.bump(BumpType.patch);
-      expect(bumped.toString(), equals('1.1.1'));
-      expect(bumped.build, isNull);
-    });
-
-    test('bumps minor correctly and clears build number', () {
-      final v = PackageVersion.parse('1.1.5+10');
-      final bumped = v.bump(BumpType.minor);
-      expect(bumped.toString(), equals('1.2.0'));
-      expect(bumped.build, isNull);
-    });
-
-    test('bumps major correctly and clears build number', () {
-      final v = PackageVersion.parse('1.5.9+7');
-      final bumped = v.bump(BumpType.major);
-      expect(bumped.toString(), equals('2.0.0'));
-      expect(bumped.build, isNull);
+    test('bumps patch, minor, and major correctly and clears build number', () {
+      expect(
+        PackageVersion.parse('1.1.0+99').bump(.patch).toString(),
+        equals('1.1.1'),
+      );
+      expect(
+        PackageVersion.parse('1.1.5+10').bump(.minor).toString(),
+        equals('1.2.0'),
+      );
+      expect(
+        PackageVersion.parse('1.5.9+7').bump(.major).toString(),
+        equals('2.0.0'),
+      );
+      expect(PackageVersion.parse('1.5.9+7').bump(.major).build, isNull);
     });
 
     test('compares versions accurately with all relational operators', () {
@@ -133,183 +143,134 @@ void main() {
     });
   });
 
-  group('parseArgument', () {
-    test('parses named bump types', () {
-      expect(parseArgument('major'), isA<PartBumpTarget>());
-      expect(parseArgument('minor'), isA<PartBumpTarget>());
-      expect(parseArgument('patch'), isA<PartBumpTarget>());
-    });
+  group('resolveNextVersion', () {
+    const current = PackageVersion(major: 1, minor: 2, patch: 3);
 
-    test('trims surrounding whitespace from argument', () {
-      final majorTarget = parseArgument('  major  ') as PartBumpTarget;
-      expect(majorTarget.type, equals(BumpType.major));
-
-      final explicitTarget = parseArgument(' 1.2.3 ') as ExplicitBumpTarget;
-      expect(explicitTarget.version.toString(), equals('1.2.3'));
-    });
-
-    test('parses explicit semver argument with and without build number', () {
-      final target1 = parseArgument('2.3.4');
-      expect(target1, isA<ExplicitBumpTarget>());
+    test('resolves named bump types and trims surrounding whitespace', () {
+      expect(resolveNextVersion(current, 'major').toString(), equals('2.0.0'));
+      expect(resolveNextVersion(current, 'minor').toString(), equals('1.3.0'));
+      expect(resolveNextVersion(current, 'patch').toString(), equals('1.2.4'));
       expect(
-        (target1 as ExplicitBumpTarget).version.toString(),
+        resolveNextVersion(current, '  major  ').toString(),
+        equals('2.0.0'),
+      );
+    });
+
+    test('resolves explicit semver with and without build number', () {
+      expect(
+        resolveNextVersion(current, ' 2.3.4 ').toString(),
         equals('2.3.4'),
       );
-
-      final target2 = parseArgument('3.0.0+42');
-      expect(target2, isA<ExplicitBumpTarget>());
-      expect((target2 as ExplicitBumpTarget).version.build, equals(42));
+      final withBuild = resolveNextVersion(current, '3.0.0+42');
+      expect(withBuild.toString(), equals('3.0.0+42'));
+      expect(withBuild.build, equals(42));
     });
 
-    test('throws InvalidArgumentException on invalid input', () {
+    test('throws FormatException on invalid argument', () {
       expect(
-        () => parseArgument('foo_bar'),
-        throwsA(isA<InvalidArgumentException>()),
+        () => resolveNextVersion(current, 'foo_bar'),
+        throwsFormatException,
       );
+      expect(() => resolveNextVersion(current, '1.0'), throwsFormatException);
       expect(
-        () => parseArgument('1.0'),
-        throwsA(isA<InvalidArgumentException>()),
+        () => resolveNextVersion(current, '1.2.3+abc'),
+        throwsFormatException,
       );
+    });
+
+    test('throws ArgumentError on version regression or equality', () {
+      expect(() => resolveNextVersion(current, '1.2.3'), throwsArgumentError);
+      expect(() => resolveNextVersion(current, '1.0.0'), throwsArgumentError);
     });
   });
 
-  group('Exceptions', () {
-    test('InvalidArgumentException.toString formats meaningful message', () {
-      const ex = InvalidArgumentException('bad_input');
-      expect(ex.argument, equals('bad_input'));
-      expect(ex.toString(), contains('bad_input'));
-      expect(ex.toString(), contains('Expected: major, minor, patch'));
-    });
-
-    test(
-      'VersionRegressionException.toString formats current and next versions',
-      () {
-        final ex = VersionRegressionException(
-          current: PackageVersion.parse('2.0.0'),
-          next: PackageVersion.parse('1.0.0'),
-        );
-        expect(ex.toString(), contains('2.0.0'));
-        expect(ex.toString(), contains('1.0.0'));
-        expect(ex.toString(), contains('must be greater than'));
-      },
-    );
-  });
-
-  group('readPubspec', () {
-    late Directory tempDir;
-
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('profanity_read_test_');
-    });
-
-    tearDown(() async {
-      if (tempDir.existsSync()) {
-        await tempDir.delete(recursive: true);
-      }
-    });
-
+  group('readPubspecVersion', () {
     test('throws FileSystemException when pubspec.yaml is not found', () {
+      final dir = _createTempDir();
       expect(
-        () => readPubspec('${tempDir.path}/nonexistent_subfolder'),
+        () => readPubspecVersion('${dir.path}/nonexistent_subfolder'),
         throwsA(isA<FileSystemException>()),
       );
     });
 
     test('throws FormatException when version field is missing', () {
-      final pubspec = File('${tempDir.path}/pubspec.yaml');
-      pubspec.writeAsStringSync('''
+      final dir = _createTempPackage('''
 name: invalid_pkg
 description: Package without version
 environment:
   sdk: ^3.0.0
 ''');
-      expect(() => readPubspec(tempDir.path), throwsFormatException);
+      expect(() => readPubspecVersion(dir.path), throwsFormatException);
     });
 
     test('correctly parses file without trailing newline', () {
-      final pubspec = File('${tempDir.path}/pubspec.yaml');
-      pubspec.writeAsStringSync('name: no_newline\nversion: 1.0.0');
-
-      final result = readPubspec(tempDir.path);
-      expect(result.version.toString(), equals('1.0.0'));
-      expect(result.trailingNewline, isFalse);
+      final dir = _createTempPackage('name: no_newline\nversion: 1.0.0');
+      expect(readPubspecVersion(dir.path).toString(), equals('1.0.0'));
     });
   });
 
   group('updatePubspecVersion', () {
-    late Directory tempDir;
-
-    setUp(() async {
-      tempDir = await Directory.systemTemp.createTemp('profanity_test_');
-      final pubspec = File('${tempDir.path}/pubspec.yaml');
-      pubspec.writeAsStringSync('''
+    const samplePubspec = '''
 name: sample_package
 description: A sample test package
 version: 1.0.0 # Initial version comment
 environment:
   sdk: ^3.0.0
-''');
-    });
-
-    tearDown(() async {
-      if (tempDir.existsSync()) {
-        await tempDir.delete(recursive: true);
-      }
-    });
+''';
 
     test('bumps version and preserves comments', () {
+      final dir = _createTempPackage(samplePubspec);
       final next = updatePubspecVersion(
-        packagePath: tempDir.path,
+        packagePath: dir.path,
         argument: 'minor',
       );
       expect(next.toString(), equals('1.1.0'));
 
-      final content = File('${tempDir.path}/pubspec.yaml').readAsStringSync();
+      final content = File('${dir.path}/pubspec.yaml').readAsStringSync();
       expect(content, contains('version: 1.1.0 # Initial version comment'));
     });
 
     test('bumps version to explicit semver argument', () {
+      final dir = _createTempPackage(samplePubspec);
       final next = updatePubspecVersion(
-        packagePath: tempDir.path,
+        packagePath: dir.path,
         argument: '2.5.0',
       );
       expect(next.toString(), equals('2.5.0'));
 
-      final content = File('${tempDir.path}/pubspec.yaml').readAsStringSync();
+      final content = File('${dir.path}/pubspec.yaml').readAsStringSync();
       expect(content, contains('version: 2.5.0 # Initial version comment'));
     });
 
     test('invokes logger callback when provided', () {
+      final dir = _createTempPackage(samplePubspec);
       final logMessages = <String>[];
       updatePubspecVersion(
-        packagePath: tempDir.path,
+        packagePath: dir.path,
         argument: 'patch',
         log: logMessages.add,
       );
 
-      expect(logMessages, hasLength(1));
       expect(
-        logMessages.first,
-        equals('Updated pubspec.yaml version: 1.0.0 -> 1.0.1'),
+        logMessages,
+        equals(['Updated pubspec.yaml version: 1.0.0 -> 1.0.1']),
       );
     });
 
     test('preserves file without trailing newline during update', () {
-      final pubspec = File('${tempDir.path}/pubspec.yaml');
-      pubspec.writeAsStringSync('name: test_pkg\nversion: 1.0.0');
+      final dir = _createTempPackage('name: test_pkg\nversion: 1.0.0');
+      updatePubspecVersion(packagePath: dir.path, argument: 'patch');
 
-      updatePubspecVersion(packagePath: tempDir.path, argument: 'patch');
-
-      final content = pubspec.readAsStringSync();
+      final content = File('${dir.path}/pubspec.yaml').readAsStringSync();
       expect(content.endsWith('\n'), isFalse);
       expect(content, equals('name: test_pkg\nversion: 1.0.1'));
     });
 
-    test('throws VersionRegressionException on downgrade', () {
+    test('throws ArgumentError on downgrade', () {
+      final dir = _createTempPackage(samplePubspec);
       expect(
-        () =>
-            updatePubspecVersion(packagePath: tempDir.path, argument: '0.9.0'),
-        throwsA(isA<VersionRegressionException>()),
+        () => updatePubspecVersion(packagePath: dir.path, argument: '0.9.0'),
+        throwsArgumentError,
       );
     });
   });

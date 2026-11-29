@@ -9,46 +9,28 @@ import 'tr.dart';
 
 /// Supported language codes and dictionary mappings.
 abstract final class Language {
-  /// English language code.
-  static const en = 'en';
+  static const String en = 'en';
+  static const String de = 'de';
+  static const String es = 'es';
+  static const String fr = 'fr';
+  static const String it = 'it';
+  static const String nl = 'nl';
+  static const String pt = 'pt';
+  static const String tr = 'tr';
 
-  /// German language code.
-  static const de = 'de';
+  /// All supported language codes.
+  static const List<String> codes = [en, de, es, fr, it, nl, pt, tr];
 
-  /// Spanish language code.
-  static const es = 'es';
-
-  /// French language code.
-  static const fr = 'fr';
-
-  /// Italian language code.
-  static const it = 'it';
-
-  /// Dutch language code.
-  static const nl = 'nl';
-
-  /// Portuguese language code.
-  static const pt = 'pt';
-
-  /// Turkish language code.
-  static const tr = 'tr';
-
-  /// List of supported language codes.
-  static const codes = [en, de, es, fr, it, nl, pt, tr];
-
-  static const _dictionaries = <String, List<String>>{
-    en: En.list,
-    de: De.list,
-    es: Es.list,
-    fr: Fr.list,
-    it: It.list,
-    nl: Nl.list,
-    pt: Pt.list,
-    tr: Tr.list,
+  /// Returns the profanity word list for [languageCode], or an empty list if unsupported.
+  static List<String> wordsFor(String languageCode) => switch (languageCode) {
+    en => enWords,
+    de => deWords,
+    es => esWords,
+    fr => frWords,
+    it => itWords,
+    nl => nlWords,
+    pt => ptWords,
+    tr => trWords,
+    _ => const [],
   };
-
-  /// Returns the profanity word list for the given [languageCode],
-  /// or an empty list if unsupported.
-  static List<String> wordsFor(String languageCode) =>
-      _dictionaries[languageCode] ?? const [];
 }

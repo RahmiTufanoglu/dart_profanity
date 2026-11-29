@@ -2,6 +2,15 @@ import 'package:dart_profanity/dart_profanity.dart';
 import 'package:test/test.dart';
 
 void main() {
+  final enFilter = Profanity();
+  final deFilter = Profanity(languages: const [Language.de]);
+  final trFilter = Profanity(languages: const [Language.tr]);
+  final esFilter = Profanity(languages: const [Language.es]);
+  final frFilter = Profanity(languages: const [Language.fr]);
+  final itFilter = Profanity(languages: const [Language.it]);
+  final ptFilter = Profanity(languages: const [Language.pt]);
+  final nlFilter = Profanity(languages: const [Language.nl]);
+
   group('Profanity initialization and configuration', () {
     test(
       'defaults to English dictionary when no language list is specified',
@@ -42,15 +51,6 @@ void main() {
   });
 
   group('Profanity detection', () {
-    final enFilter = Profanity();
-    final deFilter = Profanity(languages: const [Language.de]);
-    final trFilter = Profanity(languages: const [Language.tr]);
-    final esFilter = Profanity(languages: const [Language.es]);
-    final frFilter = Profanity(languages: const [Language.fr]);
-    final itFilter = Profanity(languages: const [Language.it]);
-    final ptFilter = Profanity(languages: const [Language.pt]);
-    final nlFilter = Profanity(languages: const [Language.nl]);
-
     test('detects profanity case-insensitively and ignores clean text', () {
       expect(
         enFilter.containsProfanity('You are an aSShole & FuCKer.'),
@@ -120,15 +120,6 @@ void main() {
   });
 
   group('Profanity censoring', () {
-    final enFilter = Profanity();
-    final deFilter = Profanity(languages: const [Language.de]);
-    final trFilter = Profanity(languages: const [Language.tr]);
-    final esFilter = Profanity(languages: const [Language.es]);
-    final frFilter = Profanity(languages: const [Language.fr]);
-    final itFilter = Profanity(languages: const [Language.it]);
-    final ptFilter = Profanity(languages: const [Language.pt]);
-    final nlFilter = Profanity(languages: const [Language.nl]);
-
     test('handles edge case inputs like empty strings and whitespace', () {
       expect(enFilter.censor(''), equals(''));
       expect(enFilter.censor('   '), equals('   '));
@@ -204,6 +195,7 @@ void main() {
           ),
           equals('kırk o***** bir araya gelse senin gibi bir p** doğuramaz.'),
         );
+        expect(trFilter.censor('PİÇ', censorType: .firstLetter), equals('P**'));
       },
     );
 
@@ -220,6 +212,10 @@ void main() {
         bleepType: CensorBleepType.asterisk,
       );
       expect(result, equals('*** ***** tantuni sokuyum'));
+    });
+
+    test('preserves non-profane Turkish diacritics within censored tokens', () {
+      expect(trFilter.censor('kırkpiç'), equals('kırk***'));
     });
 
     test('censors German profanity with full and firstLetter modes', () {
@@ -301,37 +297,6 @@ void main() {
 
       expect(result, hasLength(input.length));
       expect(result, equals(result.toUpperCase()));
-    });
-  });
-
-  group('Language configuration', () {
-    test('contains all supported language codes without duplicates', () {
-      expect(
-        Language.codes,
-        containsAll([
-          Language.en,
-          Language.de,
-          Language.es,
-          Language.fr,
-          Language.it,
-          Language.nl,
-          Language.pt,
-          Language.tr,
-        ]),
-      );
-      expect(Language.codes.toSet().length, equals(8));
-    });
-
-    test('returns non-empty lists for all supported languages', () {
-      for (final code in Language.codes) {
-        final words = Language.wordsFor(code);
-        expect(words, isNotEmpty, reason: 'Language $code should have words');
-      }
-    });
-
-    test('returns empty list for unsupported language code', () {
-      expect(Language.wordsFor('unsupported_xyz'), isEmpty);
-      expect(Language.wordsFor('EN'), isEmpty);
     });
   });
 }

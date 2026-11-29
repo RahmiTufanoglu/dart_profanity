@@ -43,6 +43,27 @@ void main() {
         );
         expect(result, equals('cleanword'));
       });
+
+      test('returns original word when profanity is empty', () {
+        expect(
+          CensorBleepType.censored(
+            word: 'badword',
+            profanity: '',
+            bleep: CensorBleepType.asterisk,
+            censorType: CensorType.full,
+          ),
+          equals('badword'),
+        );
+        expect(
+          CensorBleepType.censored(
+            word: 'badword',
+            profanity: '',
+            bleep: CensorBleepType.asterisk,
+            censorType: CensorType.firstLetter,
+          ),
+          equals('badword'),
+        );
+      });
     });
 
     group('with CensorType.firstLetter and CensorBleepType.asterisk', () {

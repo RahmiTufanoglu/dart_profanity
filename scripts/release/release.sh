@@ -2,17 +2,6 @@
 
 set -euo pipefail
 
-# ─────────────────────────────────────────────────────────────
-# 🚀 Interactive Package Release CLI
-#
-# Based on PartyDrop's release architecture.
-# Delegates to the pure Dart implementation:
-#   scripts/release/release.dart
-#
-# Usage:
-#   ./scripts/release/release.sh [options]
-# ─────────────────────────────────────────────────────────────
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! GIT_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)"; then
   echo "❌ Error: No Git repository found." >&2
@@ -21,7 +10,6 @@ fi
 
 cd "$GIT_ROOT"
 
-# Resolve Dart SDK (prefer standalone dart, fallback to flutter's bundled dart)
 if command -v dart >/dev/null 2>&1; then
   exec dart run scripts/release/release.dart "$@"
 fi

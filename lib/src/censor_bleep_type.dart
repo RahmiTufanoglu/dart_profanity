@@ -19,16 +19,16 @@ enum CensorBleepType {
 
   static final _random = Random();
 
-  /// Returns a censored version of [word] by replacing occurrences of [profanity].
-  ///
-  /// The [censorType] dictates whether the entire word or all characters after
-  /// the first character are masked.
+  /// Returns [word] with all occurrences of [profanity] masked using [bleep]
+  /// and [censorType].
   static String censored({
     required String word,
     required String profanity,
     required CensorBleepType bleep,
     required CensorType censorType,
   }) {
+    if (profanity.isEmpty) return word;
+
     final (prefix, censoredLength) = switch (censorType) {
       .full => ('', profanity.length),
       .firstLetter => (profanity[0], profanity.length - 1),
@@ -36,7 +36,7 @@ enum CensorBleepType {
 
     final replacement = switch (bleep) {
       .random => String.fromCharCodes(
-        List.generate(censoredLength, (_) => _random.nextInt(33) + 89),
+        Iterable<int>.generate(censoredLength, (_) => _random.nextInt(33) + 89),
       ),
       .asterisk => '*' * censoredLength,
     };
