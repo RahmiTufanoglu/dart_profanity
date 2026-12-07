@@ -1,0 +1,8 @@
+# Dart & Pub
+.dart_tool/
+.packages
+build/
+
+# IDE & OS
+.idea/
+.DS_Store
