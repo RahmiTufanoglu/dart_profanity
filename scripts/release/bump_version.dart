@@ -19,11 +19,11 @@ final class const PackageVersion({
       throw FormatException('Invalid semantic version format: "$raw"');
     }
 
-    final buildGroup = match.group(4);
+    final buildGroup = match[4];
     return PackageVersion(
-      major: int.parse(match.group(1)!),
-      minor: int.parse(match.group(2)!),
-      patch: int.parse(match.group(3)!),
+      major: int.parse(match[1]!),
+      minor: int.parse(match[2]!),
+      patch: int.parse(match[3]!),
       build: buildGroup == null ? null : int.parse(buildGroup),
     );
   }
@@ -78,16 +78,16 @@ final class const PackageVersion({
 /// Resolves the next version from [argument] (`major`, `minor`, `patch`, or explicit semver).
 PackageVersion resolveNextVersion(PackageVersion current, String argument) {
   final trimmed = argument.trim();
-  return switch (trimmed) {
-    'major' => current.bump(.major),
-    'minor' => current.bump(.minor),
-    'patch' => current.bump(.patch),
-    _ => _parseExplicitVersion(current, trimmed),
-  };
-}
+  switch (trimmed) {
+    case 'major':
+      return current.bump(.major);
+    case 'minor':
+      return current.bump(.minor);
+    case 'patch':
+      return current.bump(.patch);
+  }
 
-PackageVersion _parseExplicitVersion(PackageVersion current, String raw) {
-  final next = PackageVersion.parse(raw);
+  final next = PackageVersion.parse(trimmed);
   if (next <= current) {
     throw ArgumentError(
       'New version $next must be greater than current version $current.',
@@ -137,7 +137,7 @@ PackageVersion updatePubspecVersion({
 
 void main(List<String> arguments) {
   if (arguments.isEmpty) {
-    stdout.writeln(
+    stderr.writeln(
       'Usage: dart run scripts/release/bump_version.dart <major|minor|patch|<version>>',
     );
     exitCode = 64;

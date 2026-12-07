@@ -36,11 +36,11 @@ const _preFlightChecks = [
 ];
 
 Never _fail(String message, {String? hint}) {
-  stdout.writeln('\n  $_red$_bold❌ Error:$_reset $_red$message$_reset');
+  stderr.writeln('\n  $_red$_bold❌ Error:$_reset $_red$message$_reset');
   if (hint != null && hint.isNotEmpty) {
-    stdout.writeln('     $_dim$hint$_reset');
+    stderr.writeln('     $_dim$hint$_reset');
   }
-  stdout.writeln('');
+  stderr.writeln('');
   exit(1);
 }
 
@@ -50,6 +50,16 @@ String _formatElapsed(Duration elapsed) {
   return min > 0 ? '${min}m ${sec}s' : '${sec}s';
 }
 
+String _readLine(String prompt) {
+  stdout.write(prompt);
+  final raw = stdin.readLineSync();
+  if (raw == null) {
+    stdout.writeln('\n${_yellow}Aborted.$_reset');
+    exit(0);
+  }
+  return raw.trim();
+}
+
 int _ask(String prompt, List<String> options, {int defaultChoice = 0}) {
   stdout.writeln('\n$_bold$prompt$_reset');
   for (var i = 0; i < options.length; i++) {
@@ -57,16 +67,9 @@ int _ask(String prompt, List<String> options, {int defaultChoice = 0}) {
   }
 
   while (true) {
-    stdout.write(
+    final input = _readLine(
       '  $_bold❯ Choice [1-${options.length}]$_reset $_dim[Default: ${defaultChoice + 1}]:$_reset ',
     );
-    final raw = stdin.readLineSync();
-    if (raw == null) {
-      stdout.writeln('\n${_yellow}Aborted.$_reset');
-      exit(0);
-    }
-
-    final input = raw.trim();
     if (input.isEmpty) return defaultChoice;
 
     final choice = int.tryParse(input);
@@ -82,16 +85,10 @@ int _ask(String prompt, List<String> options, {int defaultChoice = 0}) {
 
 bool _confirm(String prompt, {bool defaultValue = false}) {
   final hint = defaultValue ? '[Y/n]' : '[y/N]';
-  stdout.write('\n$_bold$prompt$_reset $_dim$hint$_reset ');
-  final raw = stdin.readLineSync();
-  if (raw == null) {
-    stdout.writeln('\n${_yellow}Aborted.$_reset');
-    exit(0);
-  }
-
-  final trimmed = raw.trim().toLowerCase();
-  if (trimmed.isEmpty) return defaultValue;
-  return trimmed == 'y' || trimmed == 'yes';
+  final input = _readLine('\n$_bold$prompt$_reset $_dim$hint$_reset ')
+      .toLowerCase();
+  if (input.isEmpty) return defaultValue;
+  return input == 'y' || input == 'yes';
 }
 
 bumper.PackageVersion _readCustomVersion(bumper.PackageVersion currentVersion) {
@@ -99,15 +96,10 @@ bumper.PackageVersion _readCustomVersion(bumper.PackageVersion currentVersion) {
     stdout.writeln(
       '\n${_bold}Enter new version:$_reset $_dim(e.g. 1.2.0)$_reset',
     );
-    stdout.write('  $_bold❯ Version:$_reset ');
-    final raw = stdin.readLineSync();
-    if (raw == null) {
-      stdout.writeln('\n${_yellow}Aborted.$_reset');
-      exit(0);
-    }
+    final input = _readLine('  $_bold❯ Version:$_reset ');
 
     try {
-      final parsed = bumper.PackageVersion.parse(raw.trim());
+      final parsed = bumper.PackageVersion.parse(input);
       if (parsed > currentVersion) return parsed;
       stdout.writeln(
         '  ${_red}Version $parsed must be strictly greater than current $currentVersion$_reset',
@@ -120,6 +112,30 @@ bumper.PackageVersion _readCustomVersion(bumper.PackageVersion currentVersion) {
   }
 }
 
+bumper.PackageVersion? _selectTargetVersion(
+  bumper.PackageVersion currentVersion,
+) {
+  final nextPatch = currentVersion.bump(.patch);
+  final nextMinor = currentVersion.bump(.minor);
+  final nextMajor = currentVersion.bump(.major);
+
+  final choice = _ask('Select version bump type:', [
+    'patch  $_dim→ $nextPatch (bug fixes & minor tweaks)$_reset',
+    'minor  $_dim→ $nextMinor (new features, backward compatible)$_reset',
+    'major  $_dim→ $nextMajor (breaking API changes)$_reset',
+    'custom $_dim→ Enter explicit semver$_reset',
+    'none   $_dim→ Keep $currentVersion (pre-flight checks only)$_reset',
+  ]);
+
+  return switch (choice) {
+    0 => nextPatch,
+    1 => nextMinor,
+    2 => nextMajor,
+    3 => _readCustomVersion(currentVersion),
+    _ => null,
+  };
+}
+
 Future<String> _git(List<String> args, String root) async {
   final result = await Process.run('git', args, workingDirectory: root);
   if (result.exitCode != 0) {
@@ -128,6 +144,12 @@ Future<String> _git(List<String> args, String root) async {
       hint: (result.stderr as String).trim(),
     );
   }
+  return (result.stdout as String).trim();
+}
+
+Future<String?> _tryGit(List<String> args, String root) async {
+  final result = await Process.run('git', args, workingDirectory: root);
+  if (result.exitCode != 0) return null;
   return (result.stdout as String).trim();
 }
 
@@ -182,12 +204,7 @@ Future<void> _checkGitState(
   }
 
   if (hasOrigin && branch.isNotEmpty) {
-    final fetchResult = await Process.run('git', [
-      'fetch',
-      'origin',
-      branch,
-    ], workingDirectory: root);
-    if (fetchResult.exitCode == 0) {
+    if (await _tryGit(['fetch', 'origin', branch], root) != null) {
       final remoteHead = await _git(['rev-parse', 'FETCH_HEAD'], root);
       final localHead = await _git(['rev-parse', 'HEAD'], root);
       if (remoteHead != localHead) {
@@ -214,14 +231,13 @@ Future<void> _checkTagAvailable(
   }
 
   if (hasOrigin) {
-    final remoteResult = await Process.run('git', [
+    final remoteTag = await _tryGit([
       'ls-remote',
       '--tags',
       'origin',
       'refs/tags/$tag',
-    ], workingDirectory: root);
-    if (remoteResult.exitCode == 0 &&
-        (remoteResult.stdout as String).trim().isNotEmpty) {
+    ], root);
+    if (remoteTag != null && remoteTag.isNotEmpty) {
       _fail(
         'Remote tag already exists on origin: $tag',
         hint: 'Please bump to a higher version.',
@@ -245,8 +261,8 @@ Future<String?> _claudeBullets(String commits) async {
     if (result.exitCode != 0) return null;
 
     final output = (result.stdout as String).trim();
-    final lines = output.split('\n');
-    if (lines.isEmpty || lines.any((line) => !line.startsWith('- '))) {
+    if (output.isEmpty ||
+        output.split('\n').any((line) => !line.startsWith('- '))) {
       return null;
     }
     return output;
@@ -258,15 +274,8 @@ Future<String?> _claudeBullets(String commits) async {
 Future<void> _generateChangelog(String version, String root) async {
   stdout.writeln('  Generating CHANGELOG.md and RELEASE_NOTES.md...');
 
-  final lastTagResult = await Process.run('git', [
-    'describe',
-    '--tags',
-    '--abbrev=0',
-    'HEAD',
-  ], workingDirectory: root);
-  final lastTag = lastTagResult.exitCode == 0
-      ? (lastTagResult.stdout as String).trim()
-      : '';
+  final lastTag =
+      await _tryGit(['describe', '--tags', '--abbrev=0', 'HEAD'], root) ?? '';
 
   final commits = await _git([
     'log',
@@ -284,13 +293,11 @@ Future<void> _generateChangelog(String version, String root) async {
       ? '- Maintenance and stability improvements.'
       : subjects.map((s) => '- $s').join('\n');
 
-  final bullets = commits.isEmpty
+  final bullets = subjects.isEmpty
       ? fallbackBullets
-      : (await _claudeBullets(commits) ?? fallbackBullets);
+      : (await _claudeBullets(subjects.join('\n')) ?? fallbackBullets);
 
-  final now = DateTime.now();
-  final date =
-      '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  final date = DateTime.now().toIso8601String().substring(0, 10);
 
   final changelogFile = File('$root/CHANGELOG.md');
   final existing = changelogFile.existsSync()
@@ -313,6 +320,70 @@ Future<void> _generateChangelog(String version, String root) async {
   await File('$root/RELEASE_NOTES.md')
       .writeAsString('# Release Notes v$version ($date)\n\n$bullets\n');
   stdout.writeln('  $_green✓ RELEASE_NOTES.md generated$_reset');
+}
+
+Future<void> _publishRelease({
+  required String root,
+  required bumper.PackageVersion targetVersion,
+  required String releaseTag,
+  required bool hasOrigin,
+  required String branch,
+}) async {
+  var step = _preFlightChecks.length + 1;
+  final totalSteps = _preFlightChecks.length + 3;
+
+  stdout.writeln(
+    '\n$_cyan[${step++}/$totalSteps]$_reset ${_bold}Updating pubspec.yaml$_reset',
+  );
+  bumper.updatePubspecVersion(
+    packagePath: root,
+    argument: targetVersion.toString(),
+  );
+  stdout.writeln('  $_green✓ Version updated to $targetVersion$_reset');
+
+  stdout.writeln(
+    '\n$_cyan[${step++}/$totalSteps]$_reset ${_bold}Generating Changelog & Release Notes$_reset',
+  );
+  await _generateChangelog(targetVersion.toString(), root);
+
+  stdout.writeln(
+    '\n$_cyan[$step/$totalSteps]$_reset ${_bold}Committing & Tagging Release$_reset',
+  );
+  await _git(['add', 'pubspec.yaml', 'CHANGELOG.md', 'RELEASE_NOTES.md'], root);
+  await _git(['commit', '-m', 'release: $releaseTag'], root);
+  await _git(['tag', '-a', releaseTag, '-m', 'Release $releaseTag'], root);
+
+  if (hasOrigin && branch.isNotEmpty) {
+    stdout.writeln('  Pushing $branch and $releaseTag to origin...');
+    await _git(['push', 'origin', branch], root);
+    await _git(['push', 'origin', releaseTag], root);
+    stdout.writeln(
+      '  $_green✓ Pushed $branch and $releaseTag to origin$_reset',
+    );
+  } else {
+    stdout.writeln(
+      '  $_yellow⚠️  No remote "origin" found. Tag $releaseTag created locally.$_reset',
+    );
+  }
+
+  if (_confirm('Publish $targetVersion to pub.dev now?')) {
+    stdout.writeln('\n${_bold}Publishing to pub.dev...$_reset');
+    final process = await Process.start(
+      'dart',
+      ['pub', 'publish'],
+      workingDirectory: root,
+      mode: .inheritStdio,
+    );
+    if (await process.exitCode == 0) {
+      stdout.writeln(
+        '\n  $_green✓ Published $targetVersion to pub.dev!$_reset',
+      );
+    } else {
+      stdout.writeln('\n  $_red❌ Publishing failed or was cancelled.$_reset');
+    }
+  }
+
+  stdout.writeln('\n$_green${_bold}Release complete: $releaseTag$_reset\n');
 }
 
 void _printHelp() {
@@ -338,47 +409,26 @@ Future<void> main(List<String> arguments) async {
 
   final sigintSub = ProcessSignal.sigint.watch().listen((_) {
     stdout.writeln('\n\n  $_yellow⚠️  Release cancelled by user.$_reset\n');
-    exit(0);
+    exit(130);
   });
 
   try {
     final isDryRun = arguments.contains('--dry-run');
-
-    final gitRootResult = await Process.run('git', [
-      'rev-parse',
-      '--show-toplevel',
-    ]);
-    if (gitRootResult.exitCode != 0) {
-      _fail('No Git repository found. Please run within a git repository.');
-    }
-    final root = (gitRootResult.stdout as String).trim();
+    final root =
+        await _tryGit([
+          'rev-parse',
+          '--show-toplevel',
+        ], Directory.current.path) ??
+        _fail('No Git repository found. Please run within a git repository.');
 
     final curVersion = bumper.readPubspecVersion(root);
-    final nextPatch = curVersion.bump(.patch);
-    final nextMinor = curVersion.bump(.minor);
-    final nextMajor = curVersion.bump(.major);
-
     stdout.writeln(
       '\n$_cyan${_bold}Dart Profanity — Release CLI$_reset $_dim(current: $curVersion)$_reset',
     );
 
-    final bumpChoice = _ask('Select version bump type:', [
-      'patch  $_dim→ $nextPatch (bug fixes & minor tweaks)$_reset',
-      'minor  $_dim→ $nextMinor (new features, backward compatible)$_reset',
-      'major  $_dim→ $nextMajor (breaking API changes)$_reset',
-      'custom $_dim→ Enter explicit semver$_reset',
-      'none   $_dim→ Keep $curVersion (pre-flight checks only)$_reset',
-    ]);
-
-    final targetVersion = switch (bumpChoice) {
-      0 => nextPatch,
-      1 => nextMinor,
-      2 => nextMajor,
-      3 => _readCustomVersion(curVersion),
-      _ => curVersion,
-    };
-
-    final shouldPublish = bumpChoice != 4 && !isDryRun;
+    final selectedVersion = _selectTargetVersion(curVersion);
+    final targetVersion = selectedVersion ?? curVersion;
+    final shouldPublish = selectedVersion != null && !isDryRun;
     final releaseTag = 'v$targetVersion';
 
     stdout.writeln(
@@ -408,16 +458,8 @@ ${_bold}Release Summary$_reset
 
     final totalSteps = _preFlightChecks.length + (shouldPublish ? 3 : 0);
     var step = 1;
-
-    for (final check in _preFlightChecks) {
-      await _runCheck(
-        step++,
-        totalSteps,
-        check.label,
-        check.args,
-        check.failureMessage,
-        root,
-      );
+    for (final (:label, :args, :failureMessage) in _preFlightChecks) {
+      await _runCheck(step++, totalSteps, label, args, failureMessage, root);
     }
 
     if (!shouldPublish) {
@@ -427,63 +469,13 @@ ${_bold}Release Summary$_reset
       return;
     }
 
-    stdout.writeln(
-      '\n$_cyan[${step++}/$totalSteps]$_reset ${_bold}Updating pubspec.yaml$_reset',
+    await _publishRelease(
+      root: root,
+      targetVersion: targetVersion,
+      releaseTag: releaseTag,
+      hasOrigin: hasOrigin,
+      branch: branch,
     );
-    bumper.updatePubspecVersion(
-      packagePath: root,
-      argument: targetVersion.toString(),
-    );
-    stdout.writeln('  $_green✓ Version updated to $targetVersion$_reset');
-
-    stdout.writeln(
-      '\n$_cyan[${step++}/$totalSteps]$_reset ${_bold}Generating Changelog & Release Notes$_reset',
-    );
-    await _generateChangelog(targetVersion.toString(), root);
-
-    stdout.writeln(
-      '\n$_cyan[$step/$totalSteps]$_reset ${_bold}Committing & Tagging Release$_reset',
-    );
-    await _git([
-      'add',
-      'pubspec.yaml',
-      'CHANGELOG.md',
-      if (File('$root/RELEASE_NOTES.md').existsSync()) 'RELEASE_NOTES.md',
-    ], root);
-    await _git(['commit', '-m', 'release: $releaseTag'], root);
-    await _git(['tag', '-a', releaseTag, '-m', 'Release $releaseTag'], root);
-
-    if (hasOrigin && branch.isNotEmpty) {
-      stdout.writeln('  Pushing $branch and $releaseTag to origin...');
-      await _git(['push', 'origin', branch], root);
-      await _git(['push', 'origin', releaseTag], root);
-      stdout.writeln(
-        '  $_green✓ Pushed $branch and $releaseTag to origin$_reset',
-      );
-    } else {
-      stdout.writeln(
-        '  $_yellow⚠️  No remote "origin" found. Tag $releaseTag created locally.$_reset',
-      );
-    }
-
-    if (_confirm('Publish $targetVersion to pub.dev now?')) {
-      stdout.writeln('\n${_bold}Publishing to pub.dev...$_reset');
-      final process = await Process.start(
-        'dart',
-        ['pub', 'publish'],
-        workingDirectory: root,
-        mode: .inheritStdio,
-      );
-      if (await process.exitCode == 0) {
-        stdout.writeln(
-          '\n  $_green✓ Published $targetVersion to pub.dev!$_reset',
-        );
-      } else {
-        stdout.writeln('\n  $_red❌ Publishing failed or was cancelled.$_reset');
-      }
-    }
-
-    stdout.writeln('\n$_green${_bold}Release complete: $releaseTag$_reset\n');
   } finally {
     await sigintSub.cancel();
   }

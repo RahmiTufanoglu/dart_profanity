@@ -150,24 +150,21 @@ void main() {
       () {
         final result = enFilter.censor(
           'FuckYou fuckerAsshole and pUSSy!',
-          bleepType: CensorBleepType.asterisk,
-          censorType: CensorType.full,
+          bleepType: .asterisk,
+          censorType: .full,
         );
         expect(result, equals('****You ************* and *****!'));
       },
     );
 
     test('prioritizes longer matches over shorter sub-matches (greedy replacement)', () {
+      expect(enFilter.censor('asshole', censorType: .full), equals('*******'));
       expect(
-        enFilter.censor('asshole', censorType: CensorType.full),
-        equals('*******'),
-      );
-      expect(
-        enFilter.censor('asshole', censorType: CensorType.firstLetter),
+        enFilter.censor('asshole', censorType: .firstLetter),
         equals('a******'),
       );
       expect(
-        enFilter.censor('Asshole', censorType: CensorType.firstLetter),
+        enFilter.censor('Asshole', censorType: .firstLetter),
         equals('A******'),
       );
     });
@@ -176,22 +173,22 @@ void main() {
       'retains first letter and preserves original casing when configured',
       () {
         expect(
-          enFilter.censor('Asshole', censorType: CensorType.firstLetter),
+          enFilter.censor('Asshole', censorType: .firstLetter),
           equals('A******'),
         );
         expect(
-          enFilter.censor('FUCKER', censorType: CensorType.firstLetter),
+          enFilter.censor('FUCKER', censorType: .firstLetter),
           equals('F*****'),
         );
         expect(
-          enFilter.censor('fucker', censorType: CensorType.firstLetter),
+          enFilter.censor('fucker', censorType: .firstLetter),
           equals('f*****'),
         );
         expect(
           trFilter.censor(
             'kırk orospu bir araya gelse senin gibi bir piç doğuramaz.',
-            bleepType: CensorBleepType.asterisk,
-            censorType: CensorType.firstLetter,
+            bleepType: .asterisk,
+            censorType: .firstLetter,
           ),
           equals('kırk o***** bir araya gelse senin gibi bir p** doğuramaz.'),
         );
@@ -200,16 +197,13 @@ void main() {
     );
 
     test('preserves all-caps casing on full censoring', () {
-      expect(
-        enFilter.censor('FUCKER', censorType: CensorType.full),
-        equals('******'),
-      );
+      expect(enFilter.censor('FUCKER', censorType: .full), equals('******'));
     });
 
     test('normalizes Turkish special characters during censoring', () {
       final result = trFilter.censor(
         'göt amına tantuni sokuyum',
-        bleepType: CensorBleepType.asterisk,
+        bleepType: .asterisk,
       );
       expect(result, equals('*** ***** tantuni sokuyum'));
     });
@@ -222,16 +216,16 @@ void main() {
       expect(
         deFilter.censor(
           'Du blödes Arschloch!',
-          bleepType: CensorBleepType.asterisk,
-          censorType: CensorType.firstLetter,
+          bleepType: .asterisk,
+          censorType: .firstLetter,
         ),
         equals('Du blödes A********!'),
       );
       expect(
         deFilter.censor(
           'Du blödes Arschloch!',
-          bleepType: CensorBleepType.asterisk,
-          censorType: CensorType.full,
+          bleepType: .asterisk,
+          censorType: .full,
         ),
         equals('Du blödes *********!'),
       );
@@ -240,8 +234,8 @@ void main() {
     test('censors Spanish profanity', () {
       final result = esFilter.censor(
         'Vete a la mierda cabron',
-        bleepType: CensorBleepType.asterisk,
-        censorType: CensorType.firstLetter,
+        bleepType: .asterisk,
+        censorType: .firstLetter,
       );
       expect(result, equals('Vete a la m***** c*****'));
     });
@@ -249,8 +243,8 @@ void main() {
     test('censors French profanity', () {
       final result = frFilter.censor(
         'Putain c est de la merde',
-        bleepType: CensorBleepType.asterisk,
-        censorType: CensorType.full,
+        bleepType: .asterisk,
+        censorType: .full,
       );
       expect(result, equals('****** c est de la *****'));
     });
@@ -258,8 +252,8 @@ void main() {
     test('censors Italian profanity', () {
       final result = itFilter.censor(
         'Che cazzo fai stronzo',
-        bleepType: CensorBleepType.asterisk,
-        censorType: CensorType.firstLetter,
+        bleepType: .asterisk,
+        censorType: .firstLetter,
       );
       expect(result, equals('Che c**** fai s******'));
     });
@@ -267,8 +261,8 @@ void main() {
     test('censors Portuguese profanity', () {
       final result = ptFilter.censor(
         'Que caralho seu viado',
-        bleepType: CensorBleepType.asterisk,
-        censorType: CensorType.full,
+        bleepType: .asterisk,
+        censorType: .full,
       );
       expect(result, equals('Que ******* seu *****'));
     });
@@ -276,15 +270,15 @@ void main() {
     test('censors Dutch profanity', () {
       final result = nlFilter.censor(
         'Wat een klootzak en eikel',
-        bleepType: CensorBleepType.asterisk,
-        censorType: CensorType.firstLetter,
+        bleepType: .asterisk,
+        censorType: .firstLetter,
       );
       expect(result, equals('Wat een k******* en e****'));
     });
 
     test('replaces profanity with random characters of matching length', () {
       const input = 'Arschloch';
-      final result = deFilter.censor(input, bleepType: CensorBleepType.random);
+      final result = deFilter.censor(input, bleepType: .random);
 
       expect(result, hasLength(input.length));
       expect(result, isNot(equals(input)));
@@ -293,10 +287,38 @@ void main() {
 
     test('preserves uppercase casing with random bleep type', () {
       const input = 'FUCKER';
-      final result = enFilter.censor(input, bleepType: CensorBleepType.random);
+      final result = enFilter.censor(input, bleepType: .random);
 
       expect(result, hasLength(input.length));
       expect(result, equals(result.toUpperCase()));
+    });
+
+    test('censors multiple occurrences within the same token', () {
+      expect(enFilter.censor('fuck_and_fuck'), equals('****_and_****'));
+      expect(
+        enFilter.censor('fuck_and_fuck', censorType: .firstLetter),
+        equals('f***_and_f***'),
+      );
+    });
+
+    test('supports all languages combined in a single instance', () {
+      final allFilter = Profanity(languages: Language.codes);
+      expect(allFilter.containsProfanity('fucker'), isTrue);
+      expect(allFilter.containsProfanity('arschloch'), isTrue);
+      expect(allFilter.containsProfanity('orospu'), isTrue);
+      expect(
+        allFilter.censor('fucker arschloch mierda putain cazzo caralho eikel'),
+        equals('****** ********* ****** ****** ***** ******* *****'),
+      );
+    });
+
+    test('handles surrogate-pair profanity without splitting UTF-16 pairs', () {
+      expect(enFilter.censor('🖕', censorType: .full), equals('**'));
+      expect(enFilter.censor('🖕', censorType: .firstLetter), equals('🖕'));
+      expect(
+        enFilter.censor('🖕bitch', censorType: .firstLetter),
+        equals('🖕b****'),
+      );
     });
   });
 }

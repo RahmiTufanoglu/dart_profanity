@@ -8,75 +8,99 @@ class Profanity({
   /// Defaults to `[Language.en]`.
   final List<String> languages = const [Language.en],
 }) {
-  final List<String> _profanityWords = {
-    for (final code in languages.toSet())
-      for (final word in Language.wordsFor(code)) word.toLowerCase().normalize,
-  }.toList()..sort((a, b) => b.length.compareTo(a.length));
+  final RegExp? _pattern = _buildPattern(languages);
 
-  /// Whether [word] contains any profanity term from the active dictionary.
-  bool containsProfanity(String word) {
-    if (word.isEmpty || _profanityWords.isEmpty) return false;
-    final normalized = word.toLowerCase().normalize;
-    return _profanityWords.any(normalized.contains);
+  /// Whether [text] contains any profanity term from the active dictionary.
+  bool containsProfanity(String text) {
+    final pattern = _pattern;
+    if (text.isEmpty || pattern == null) return false;
+    return pattern.hasMatch(_normalize(text));
   }
 
-  /// Censors profanity occurrences in [characters].
+  /// Censors profanity occurrences in [text].
   ///
   /// Masking style can be customized with [bleepType] and [censorType].
   String censor(
-    String characters, {
+    String text, {
     CensorBleepType bleepType = .asterisk,
     CensorType censorType = .full,
   }) {
-    if (characters.isEmpty || _profanityWords.isEmpty) return characters;
-    return characters
+    final pattern = _pattern;
+    if (text.isEmpty || pattern == null) return text;
+    return text
         .split(' ')
-        .map((word) => _censorWord(word, bleepType, censorType))
+        .map((word) => _censorWord(word, pattern, bleepType, censorType))
         .join(' ');
+  }
+
+  static RegExp? _buildPattern(List<String> languages) {
+    final words =
+        {
+            for (final code in languages.toSet())
+              for (final word in Language.wordsFor(code))
+                if (word.isNotEmpty) _normalize(word),
+          }.where((word) => word.isNotEmpty).toList()
+          ..sort((a, b) => b.length.compareTo(a.length));
+
+    if (words.isEmpty) return null;
+    return RegExp(words.map(RegExp.escape).join('|'));
   }
 
   String _censorWord(
     String word,
+    RegExp pattern,
     CensorBleepType bleepType,
     CensorType censorType,
   ) {
     if (word.isEmpty) return word;
 
-    final normalized = word.toLowerCase().normalize;
-    var censored = normalized;
-    var hasMatch = false;
+    StringBuffer? buffer;
+    var cursor = 0;
 
-    for (final profanity in _profanityWords) {
-      if (normalized.contains(profanity) && censored.contains(profanity)) {
-        hasMatch = true;
-        censored = CensorBleepType.censored(
-          word: censored,
-          profanity: profanity,
-          bleep: bleepType,
-          censorType: censorType,
-        );
+    for (final match in pattern.allMatches(_normalize(word))) {
+      buffer ??= StringBuffer();
+      buffer.write(word.substring(cursor, match.start));
+
+      final maskStart = switch (censorType) {
+        .full => match.start,
+        .firstLetter =>
+          match.start +
+              (match.start + 1 < match.end &&
+                      (word.codeUnitAt(match.start) & 0xFC00) == 0xD800
+                  ? 2
+                  : 1),
+      };
+      if (maskStart > match.start) {
+        buffer.write(word.substring(match.start, maskStart));
       }
-    }
 
-    if (!hasMatch) return word;
-
-    final buffer = StringBuffer();
-    for (var i = 0; i < censored.length; i++) {
-      if (i < word.length && censored[i] == normalized[i]) {
-        buffer.write(word[i]);
-      } else if (i < word.length && word[i] != word[i].toLowerCase()) {
-        buffer.write(censored[i].toUpperCase());
+      final mask = bleepType.mask(match.end - maskStart);
+      if (bleepType == .random) {
+        for (var i = 0; i < mask.length; i++) {
+          final original = word[maskStart + i];
+          buffer.write(
+            original != original.toLowerCase()
+                ? mask[i].toUpperCase()
+                : mask[i],
+          );
+        }
       } else {
-        buffer.write(censored[i]);
+        buffer.write(mask);
       }
+
+      cursor = match.end;
     }
+
+    if (buffer == null) return word;
+    buffer.write(word.substring(cursor));
     return buffer.toString();
   }
 }
 
-extension on String {
-  String get normalize => replaceAll(
-    'ı',
-    'i',
-  ).replaceAll('ș', 's').replaceAll('ş', 's').replaceAll('ç', 'c');
-}
+String _normalize(String text) => text
+    .replaceAll('İ', 'i')
+    .toLowerCase()
+    .replaceAll('ı', 'i')
+    .replaceAll('ș', 's')
+    .replaceAll('ş', 's')
+    .replaceAll('ç', 'c');

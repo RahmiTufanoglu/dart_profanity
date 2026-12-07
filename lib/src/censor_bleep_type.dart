@@ -19,28 +19,15 @@ enum CensorBleepType {
 
   static final _random = Random();
 
-  /// Returns [word] with all occurrences of [profanity] masked using [bleep]
-  /// and [censorType].
-  static String censored({
-    required String word,
-    required String profanity,
-    required CensorBleepType bleep,
-    required CensorType censorType,
-  }) {
-    if (profanity.isEmpty) return word;
+  /// Returns a replacement mask of [length] characters using this strategy.
+  String mask(int length) {
+    if (length <= 0) return '';
 
-    final (prefix, censoredLength) = switch (censorType) {
-      .full => ('', profanity.length),
-      .firstLetter => (profanity[0], profanity.length - 1),
-    };
-
-    final replacement = switch (bleep) {
+    return switch (this) {
+      .asterisk => '*' * length,
       .random => String.fromCharCodes(
-        Iterable<int>.generate(censoredLength, (_) => _random.nextInt(33) + 89),
+        Iterable<int>.generate(length, (_) => _random.nextInt(33) + 89),
       ),
-      .asterisk => '*' * censoredLength,
     };
-
-    return word.replaceAll(profanity, '$prefix$replacement');
   }
 }
