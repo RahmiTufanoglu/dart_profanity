@@ -1,0 +1,16 @@
+# OS & IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Build and tooling artifacts
+.dart_tool/
+build/
+coverage/
+doc/api/
+
+# Internal documentation website, scripts, and CI tooling
+website/
+scripts/
+deploy.sh
+.github/

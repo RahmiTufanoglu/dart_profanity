@@ -1,3 +1,4 @@
+/// Profanity word list for French.
 const List<String> frWords = [
   'abrities',
   'abruti',

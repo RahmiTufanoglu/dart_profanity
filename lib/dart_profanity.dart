@@ -1,4 +1,5 @@
-/// A Dart package to detect and censor profanity with multiple language dictionaries and bleep styles.
+/// A Dart package to detect and censor profanity with multiple language
+/// dictionaries and bleep styles.
 library;
 
 export 'src/censor_bleep_type.dart';

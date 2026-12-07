@@ -1,3 +1,4 @@
+/// Profanity word list for Italian.
 const List<String> itWords = [
   'affanculo',
   'allupato',

@@ -1,3 +1,4 @@
+/// Profanity word list for Spanish.
 const List<String> esWords = [
   'alcahueta',
   'alcahuete',

@@ -43,7 +43,7 @@ void main() {
         }
       });
 
-      test('contains only non-empty, trimmed words across all dictionaries', () {
+      test('contains only non-empty, trimmed words in all dictionaries', () {
         for (final code in Language.codes) {
           final words = Language.wordsFor(code);
           for (final word in words) {

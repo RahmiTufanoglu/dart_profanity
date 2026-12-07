@@ -103,9 +103,12 @@ void main() {
       final vBuild2 = PackageVersion.parse('1.0.0+2');
       final vNoBuild = PackageVersion.parse('1.0.0');
 
+      expect(vNoBuild < vBuild1, isTrue);
+      expect(vBuild1 > vNoBuild, isTrue);
       expect(vBuild1 < vBuild2, isTrue);
       expect(vBuild2 > vBuild1, isTrue);
-      expect(vBuild1.compareTo(vNoBuild), equals(0));
+      expect(vNoBuild < vBuild2, isTrue);
+      expect(vNoBuild.compareTo(PackageVersion.parse('1.0.0')), equals(0));
     });
 
     test('satisfies equality and hashCode contract', () {
@@ -181,6 +184,15 @@ void main() {
     test('throws ArgumentError on version regression or equality', () {
       expect(() => resolveNextVersion(current, '1.2.3'), throwsArgumentError);
       expect(() => resolveNextVersion(current, '1.0.0'), throwsArgumentError);
+      expect(
+        () => resolveNextVersion(PackageVersion.parse('1.0.0+1'), '1.0.0'),
+        throwsArgumentError,
+      );
+    });
+
+    test('accepts higher build number for same semver core', () {
+      final next = resolveNextVersion(PackageVersion.parse('1.0.0'), '1.0.0+1');
+      expect(next.toString(), equals('1.0.0+1'));
     });
   });
 

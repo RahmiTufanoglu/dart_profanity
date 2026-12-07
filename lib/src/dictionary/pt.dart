@@ -1,3 +1,4 @@
+/// Profanity word list for Portuguese.
 const List<String> ptWords = [
   'abestalhado',
   'abestallhada',

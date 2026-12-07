@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dart_profanity/dart_profanity.dart';
 import 'package:test/test.dart';
 
@@ -16,14 +18,22 @@ void main() {
     });
 
     group('with CensorBleepType.random', () {
-      test('generates random ASCII characters of identical length', () {
+      test('generates random lowercase ASCII letters of identical length', () {
         final result = CensorBleepType.random.mask(9);
 
         expect(result.length, equals(9));
         expect(result, isNot(contains('*')));
         for (final codeUnit in result.codeUnits) {
-          expect(codeUnit, inInclusiveRange(89, 121));
+          expect(codeUnit, inInclusiveRange(97, 122));
         }
+      });
+
+      test('supports deterministic output with a seeded Random', () {
+        final first = CensorBleepType.random.mask(12, random: Random(42));
+        final second = CensorBleepType.random.mask(12, random: Random(42));
+
+        expect(first, hasLength(12));
+        expect(first, equals(second));
       });
 
       test('returns empty string for zero or negative lengths', () {

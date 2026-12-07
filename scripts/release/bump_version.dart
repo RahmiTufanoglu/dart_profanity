@@ -42,7 +42,9 @@ final class const PackageVersion({
     if (patch != other.patch) return patch.compareTo(other.patch);
     return switch ((build, other.build)) {
       (final a?, final b?) => a.compareTo(b),
-      _ => 0,
+      (null, null) => 0,
+      (null, _?) => -1,
+      (_?, null) => 1,
     };
   }
 
@@ -75,16 +77,12 @@ final class const PackageVersion({
       build == null ? '$major.$minor.$patch' : '$major.$minor.$patch+$build';
 }
 
-/// Resolves the next version from [argument] (`major`, `minor`, `patch`, or explicit semver).
+/// Resolves the next version from [argument] (`major`, `minor`, `patch`, or an
+/// explicit semver).
 PackageVersion resolveNextVersion(PackageVersion current, String argument) {
   final trimmed = argument.trim();
-  switch (trimmed) {
-    case 'major':
-      return current.bump(.major);
-    case 'minor':
-      return current.bump(.minor);
-    case 'patch':
-      return current.bump(.patch);
+  if (BumpType.values.asNameMap()[trimmed] case final type?) {
+    return current.bump(type);
   }
 
   final next = PackageVersion.parse(trimmed);
@@ -116,7 +114,8 @@ final _versionLinePattern = RegExp(
 PackageVersion readPubspecVersion(String packagePath) =>
     _readPubspec(File('$packagePath/pubspec.yaml')).version;
 
-/// Updates `version:` in `pubspec.yaml` under [packagePath] and returns the new version.
+/// Updates `version:` in `pubspec.yaml` under [packagePath] and returns the new
+/// version.
 PackageVersion updatePubspecVersion({
   required String packagePath,
   required String argument,
@@ -138,7 +137,8 @@ PackageVersion updatePubspecVersion({
 void main(List<String> arguments) {
   if (arguments.isEmpty) {
     stderr.writeln(
-      'Usage: dart run scripts/release/bump_version.dart <major|minor|patch|<version>>',
+      'Usage: dart run scripts/release/bump_version.dart '
+      '<major|minor|patch|<version>>',
     );
     exitCode = 64;
     return;

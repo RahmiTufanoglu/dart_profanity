@@ -1,3 +1,4 @@
+/// Profanity word list for Turkish.
 const List<String> trWords = [
   'aciz',
   'adi',
@@ -184,7 +185,7 @@ const List<String> trWords = [
   'it',
   'it dölü',
   'it oğlu it',
-  'i̇mansız',
+  'imansız',
   'kadın erkeğin elinin kiridir',
   'kadın olsaydın da elinde tutsaydın',
   'kafanı gözünü kıracam',

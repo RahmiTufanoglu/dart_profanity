@@ -10,11 +10,12 @@ const _yellow = '\x1B[33m';
 const _cyan = '\x1B[36m';
 const _reset = '\x1B[0m';
 
-const _preFlightChecks = [
+const _basePreFlightChecks = [
   (
     label: 'Checking code formatting',
     args: ['format', '--output=none', '--set-exit-if-changed', '.'],
-    failureMessage: 'Code format check failed. Run "dart format ." to fix formatting issues.',
+    failureMessage:
+        'Code format check failed. Run "dart format ." to fix formatting.',
   ),
   (
     label: 'Running static analysis',
@@ -28,12 +29,14 @@ const _preFlightChecks = [
     failureMessage:
         'Unit tests failed. Ensure all tests pass before releasing.',
   ),
-  (
-    label: 'Validating package (pub publish --dry-run)',
-    args: ['pub', 'publish', '--dry-run'],
-    failureMessage: 'pub publish dry-run failed. Check pubspec package metadata or dependencies.',
-  ),
 ];
+
+const _publishDryRunCheck = (
+  label: 'Validating package (pub publish --dry-run)',
+  args: ['pub', 'publish', '--dry-run'],
+  failureMessage:
+      'pub publish dry-run failed. Check pubspec metadata or dependencies.',
+);
 
 Never _fail(String message, {String? hint}) {
   stderr.writeln('\n  $_red$_bold❌ Error:$_reset $_red$message$_reset');
@@ -68,7 +71,8 @@ int _ask(String prompt, List<String> options, {int defaultChoice = 0}) {
 
   while (true) {
     final input = _readLine(
-      '  $_bold❯ Choice [1-${options.length}]$_reset $_dim[Default: ${defaultChoice + 1}]:$_reset ',
+      '  $_bold❯ Choice [1-${options.length}]$_reset '
+      '$_dim[Default: ${defaultChoice + 1}]:$_reset ',
     );
     if (input.isEmpty) return defaultChoice;
 
@@ -102,11 +106,13 @@ bumper.PackageVersion _readCustomVersion(bumper.PackageVersion currentVersion) {
       final parsed = bumper.PackageVersion.parse(input);
       if (parsed > currentVersion) return parsed;
       stdout.writeln(
-        '  ${_red}Version $parsed must be strictly greater than current $currentVersion$_reset',
+        '  ${_red}Version $parsed must be strictly greater than current '
+        '$currentVersion$_reset',
       );
     } on FormatException {
       stdout.writeln(
-        '  ${_red}Invalid format. Expected semver: major.minor.patch (e.g. 1.2.0)$_reset',
+        '  ${_red}Invalid format. Expected semver: major.minor.patch '
+        '(e.g. 1.2.0)$_reset',
       );
     }
   }
@@ -189,14 +195,16 @@ Future<void> _checkGitState(
   final status = await _git(['status', '--porcelain'], root);
   if (status.isNotEmpty) {
     _fail(
-      'Working tree is not clean. Commit or stash your changes before releasing.',
+      'Working tree is not clean. Commit or stash your changes before '
+      'releasing.',
       hint: 'Run "git status" to inspect your local changes.',
     );
   }
 
   if (branch != 'main' && branch != 'master') {
     final proceed = _confirm(
-      'Current branch is "$branch" (expected "main" or "master"). Continue anyway?',
+      'Current branch is "$branch" (expected "main" or "master"). '
+      'Continue anyway?',
     );
     if (!proceed) {
       _fail('Release aborted. Switch to main/master branch before releasing.');
@@ -247,10 +255,12 @@ Future<void> _checkTagAvailable(
 }
 
 Future<String?> _claudeBullets(String commits) async {
-  final prompt =
-      'Summarize these git commit messages as user-friendly, concise release notes '
-      'bullet points in English for a Dart package. Output only lines beginning with "- ". '
-      'Do not output titles or Markdown headers.\n\n$commits';
+  final prompt = '''
+Summarize these git commit messages as user-friendly, concise release notes
+bullet points in English for a Dart package. Output only lines beginning with
+"- ". Do not output titles or Markdown headers.
+
+$commits''';
   try {
     final result = await Process.run('claude', [
       '-p',
@@ -272,7 +282,7 @@ Future<String?> _claudeBullets(String commits) async {
 }
 
 Future<void> _generateChangelog(String version, String root) async {
-  stdout.writeln('  Generating CHANGELOG.md and RELEASE_NOTES.md...');
+  stdout.writeln('  Generating CHANGELOG.md...');
 
   final lastTag =
       await _tryGit(['describe', '--tags', '--abbrev=0', 'HEAD'], root) ?? '';
@@ -316,10 +326,6 @@ Future<void> _generateChangelog(String version, String root) async {
   } else {
     stdout.writeln('  ${_dim}Existing CHANGELOG.md entry preserved.$_reset');
   }
-
-  await File('$root/RELEASE_NOTES.md')
-      .writeAsString('# Release Notes v$version ($date)\n\n$bullets\n');
-  stdout.writeln('  $_green✓ RELEASE_NOTES.md generated$_reset');
 }
 
 Future<void> _publishRelease({
@@ -329,11 +335,12 @@ Future<void> _publishRelease({
   required bool hasOrigin,
   required String branch,
 }) async {
-  var step = _preFlightChecks.length + 1;
-  final totalSteps = _preFlightChecks.length + 3;
+  var step = _basePreFlightChecks.length + 1;
+  final totalSteps = _basePreFlightChecks.length + 4;
 
   stdout.writeln(
-    '\n$_cyan[${step++}/$totalSteps]$_reset ${_bold}Updating pubspec.yaml$_reset',
+    '\n$_cyan[${step++}/$totalSteps]$_reset '
+    '${_bold}Updating pubspec.yaml$_reset',
   );
   bumper.updatePubspecVersion(
     packagePath: root,
@@ -342,14 +349,25 @@ Future<void> _publishRelease({
   stdout.writeln('  $_green✓ Version updated to $targetVersion$_reset');
 
   stdout.writeln(
-    '\n$_cyan[${step++}/$totalSteps]$_reset ${_bold}Generating Changelog & Release Notes$_reset',
+    '\n$_cyan[${step++}/$totalSteps]$_reset '
+    '${_bold}Generating CHANGELOG.md$_reset',
   );
   await _generateChangelog(targetVersion.toString(), root);
 
-  stdout.writeln(
-    '\n$_cyan[$step/$totalSteps]$_reset ${_bold}Committing & Tagging Release$_reset',
+  await _runCheck(
+    step++,
+    totalSteps,
+    _publishDryRunCheck.label,
+    _publishDryRunCheck.args,
+    _publishDryRunCheck.failureMessage,
+    root,
   );
-  await _git(['add', 'pubspec.yaml', 'CHANGELOG.md', 'RELEASE_NOTES.md'], root);
+
+  stdout.writeln(
+    '\n$_cyan[$step/$totalSteps]$_reset '
+    '${_bold}Committing & Tagging Release$_reset',
+  );
+  await _git(['add', 'pubspec.yaml', 'CHANGELOG.md'], root);
   await _git(['commit', '-m', 'release: $releaseTag'], root);
   await _git(['tag', '-a', releaseTag, '-m', 'Release $releaseTag'], root);
 
@@ -362,7 +380,8 @@ Future<void> _publishRelease({
     );
   } else {
     stdout.writeln(
-      '  $_yellow⚠️  No remote "origin" found. Tag $releaseTag created locally.$_reset',
+      '  $_yellow⚠️  No remote "origin" found. Tag $releaseTag created '
+      'locally.$_reset',
     );
   }
 
@@ -397,7 +416,7 @@ ${_bold}USAGE:$_reset
 
 ${_bold}OPTIONS:$_reset
   $_cyan-h, --help$_reset        Show this help message
-  $_cyan--dry-run$_reset         Perform pre-flight checks without committing or tagging
+  $_cyan--dry-run$_reset         Run pre-flight checks without releasing
 ''');
 }
 
@@ -423,7 +442,8 @@ Future<void> main(List<String> arguments) async {
 
     final curVersion = bumper.readPubspecVersion(root);
     stdout.writeln(
-      '\n$_cyan${_bold}Dart Profanity — Release CLI$_reset $_dim(current: $curVersion)$_reset',
+      '\n$_cyan${_bold}Dart Profanity — Release CLI$_reset '
+      '$_dim(current: $curVersion)$_reset',
     );
 
     final selectedVersion = _selectTargetVersion(curVersion);
@@ -431,15 +451,19 @@ Future<void> main(List<String> arguments) async {
     final shouldPublish = selectedVersion != null && !isDryRun;
     final releaseTag = 'v$targetVersion';
 
-    stdout.writeln(
-      '''
+    final tagSummary = shouldPublish
+        ? '$_green$releaseTag$_reset'
+        : '${_dim}none$_reset';
+    final pushSummary = shouldPublish
+        ? '${_cyan}commit & push to origin$_reset'
+        : '${_dim}skipped$_reset';
+    stdout.writeln('''
 
 ${_bold}Release Summary$_reset
   Current Version : $_dim$curVersion$_reset
   Target Version  : $_green$targetVersion$_reset
-  Tag             : ${shouldPublish ? '$_green$releaseTag$_reset' : '${_dim}none$_reset'}
-  Git Push        : ${shouldPublish ? '${_cyan}commit & push to origin$_reset' : '${_dim}skipped$_reset'}''',
-    );
+  Tag             : $tagSummary
+  Git Push        : $pushSummary''');
 
     if (!_confirm('Start release workflow?', defaultValue: true)) {
       stdout.writeln('\n  ${_yellow}Release cancelled.$_reset\n');
@@ -456,13 +480,21 @@ ${_bold}Release Summary$_reset
       await _checkTagAvailable(root, releaseTag, hasOrigin: hasOrigin);
     }
 
-    final totalSteps = _preFlightChecks.length + (shouldPublish ? 3 : 0);
+    final totalSteps = _basePreFlightChecks.length + (shouldPublish ? 4 : 1);
     var step = 1;
-    for (final (:label, :args, :failureMessage) in _preFlightChecks) {
+    for (final (:label, :args, :failureMessage) in _basePreFlightChecks) {
       await _runCheck(step++, totalSteps, label, args, failureMessage, root);
     }
 
     if (!shouldPublish) {
+      await _runCheck(
+        step,
+        totalSteps,
+        _publishDryRunCheck.label,
+        _publishDryRunCheck.args,
+        _publishDryRunCheck.failureMessage,
+        root,
+      );
       stdout.writeln(
         '\n  $_green✅ All pre-flight checks passed successfully!$_reset\n',
       );

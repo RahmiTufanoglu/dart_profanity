@@ -1,3 +1,4 @@
+/// Profanity word list for Dutch.
 const List<String> nlWords = [
   'aarsgarnaal',
   'aarslikker',

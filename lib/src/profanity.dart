@@ -2,13 +2,18 @@ import 'censor_bleep_type.dart';
 import 'dictionary/language.dart';
 
 /// Detects and censors profanity across configurable language dictionaries.
-class Profanity({
+class Profanity({List<String> languages = const [Language.en]}) {
   /// Language codes used to build the profanity dictionary.
   ///
   /// Defaults to `[Language.en]`.
-  final List<String> languages = const [Language.en],
-}) {
-  final RegExp? _pattern = _buildPattern(languages);
+  final List<String> languages;
+
+  final RegExp? _pattern;
+
+  /// Creates a profanity filter for the configured [languages].
+  this
+    : languages = List<String>.unmodifiable(languages),
+      _pattern = _buildPattern(languages);
 
   /// Whether [text] contains any profanity term from the active dictionary.
   bool containsProfanity(String text) {
@@ -27,10 +32,34 @@ class Profanity({
   }) {
     final pattern = _pattern;
     if (text.isEmpty || pattern == null) return text;
-    return text
-        .split(' ')
-        .map((word) => _censorWord(word, pattern, bleepType, censorType))
-        .join(' ');
+
+    StringBuffer? buffer;
+    var cursor = 0;
+
+    for (final match in pattern.allMatches(_normalize(text))) {
+      buffer ??= StringBuffer();
+      buffer.write(text.substring(cursor, match.start));
+
+      final maskStart = switch (censorType) {
+        .full => match.start,
+        .firstLetter =>
+          match.start +
+              (match.start + 1 < match.end &&
+                      (text.codeUnitAt(match.start) & 0xFC00) == 0xD800
+                  ? 2
+                  : 1),
+      };
+      if (maskStart > match.start) {
+        buffer.write(text.substring(match.start, maskStart));
+      }
+
+      _writeMask(buffer, text, maskStart, match.end, bleepType);
+      cursor = match.end;
+    }
+
+    if (buffer == null) return text;
+    buffer.write(text.substring(cursor));
+    return buffer.toString();
   }
 
   static RegExp? _buildPattern(List<String> languages) {
@@ -43,58 +72,47 @@ class Profanity({
           ..sort((a, b) => b.length.compareTo(a.length));
 
     if (words.isEmpty) return null;
-    return RegExp(words.map(RegExp.escape).join('|'));
+    return RegExp(words.map(_wordPattern).join('|'), unicode: true);
   }
 
-  String _censorWord(
-    String word,
-    RegExp pattern,
+  void _writeMask(
+    StringBuffer buffer,
+    String text,
+    int start,
+    int end,
     CensorBleepType bleepType,
-    CensorType censorType,
   ) {
-    if (word.isEmpty) return word;
+    final length = end - start;
+    if (length <= 0) return;
 
-    StringBuffer? buffer;
-    var cursor = 0;
-
-    for (final match in pattern.allMatches(_normalize(word))) {
-      buffer ??= StringBuffer();
-      buffer.write(word.substring(cursor, match.start));
-
-      final maskStart = switch (censorType) {
-        .full => match.start,
-        .firstLetter =>
-          match.start +
-              (match.start + 1 < match.end &&
-                      (word.codeUnitAt(match.start) & 0xFC00) == 0xD800
-                  ? 2
-                  : 1),
-      };
-      if (maskStart > match.start) {
-        buffer.write(word.substring(match.start, maskStart));
-      }
-
-      final mask = bleepType.mask(match.end - maskStart);
-      if (bleepType == .random) {
-        for (var i = 0; i < mask.length; i++) {
-          final original = word[maskStart + i];
-          buffer.write(
-            original != original.toLowerCase()
-                ? mask[i].toUpperCase()
-                : mask[i],
-          );
-        }
+    final mask = bleepType.mask(length);
+    for (var i = 0; i < length; i++) {
+      final original = text[start + i];
+      if (original == ' ') {
+        buffer.write(' ');
+      } else if (bleepType == .random) {
+        buffer.write(
+          original != original.toLowerCase() ? mask[i].toUpperCase() : mask[i],
+        );
       } else {
-        buffer.write(mask);
+        buffer.write(mask[i]);
       }
-
-      cursor = match.end;
     }
-
-    if (buffer == null) return word;
-    buffer.write(word.substring(cursor));
-    return buffer.toString();
   }
+}
+
+final _regexSyntaxChars = RegExp(r'[\\^$.*+?()[\]{}|]');
+final _shortAlphabetic = RegExp(r'^\p{L}{1,2}$', unicode: true);
+
+String _escapeUnicodePattern(String text) =>
+    text.replaceAllMapped(_regexSyntaxChars, (m) => '\\${m[0]}');
+
+String _wordPattern(String word) {
+  final escaped = _escapeUnicodePattern(word);
+  if (_shortAlphabetic.hasMatch(word)) {
+    return '(?<![\\p{L}\\p{N}])$escaped(?![\\p{L}\\p{N}])';
+  }
+  return escaped;
 }
 
 String _normalize(String text) => text

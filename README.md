@@ -1,6 +1,7 @@
 # dart_profanity
 
-A lightweight, zero-dependency Dart package for detecting and censoring profanity across multiple languages.
+A lightweight, zero-dependency Dart package for detecting and censoring
+profanity across multiple languages.
 
 [![pub package](https://img.shields.io/pub/v/dart_profanity.svg)](https://pub.dev/packages/dart_profanity)
 [![pub points](https://img.shields.io/pub/points/dart_profanity)](https://pub.dev/packages/dart_profanity/score)
@@ -9,12 +10,21 @@ A lightweight, zero-dependency Dart package for detecting and censoring profanit
 
 ## Features
 
-- **Multi-language support** — Built-in dictionaries for 8 languages, usable individually or combined in a single filter instance.
-- **Flexible masking modes** — Censor entire words (`CensorType.full`) or preserve the first letter (`CensorType.firstLetter`).
-- **Customizable replacement styles** — Mask matches with asterisks (`CensorBleepType.asterisk`) or case-preserving pseudo-random characters (`CensorBleepType.random`).
-- **Smart matching & normalization** — Case-insensitive, longest-match-first replacement, embedded substring detection, UTF-16 surrogate pair safety (emojis), and special-character normalization (e.g., Turkish `İ`/`ı`, `ş`/`ș`, `ç`).
-- **Preserves formatting** — Keeps surrounding punctuation, whitespace, and original casing intact.
-- **Zero dependencies** — Pure Dart; works seamlessly in Flutter (iOS, Android, Web, Desktop), Dart CLI, and server-side apps.
+- **Multi-language support** — Built-in dictionaries for 8 languages, usable
+  individually or combined in a single filter instance.
+- **Flexible masking modes** — Censor entire words (`CensorType.full`) or
+  preserve the first letter (`CensorType.firstLetter`).
+- **Customizable replacement styles** — Mask matches with asterisks
+  (`CensorBleepType.asterisk`) or case-preserving pseudo-random letters
+  (`CensorBleepType.random`).
+- **Smart matching & normalization** — Case-insensitive, longest-match-first
+  replacement, embedded substring detection, short-term word boundaries, UTF-16
+  surrogate pair safety (emojis), and special-character normalization (e.g.,
+  Turkish `İ`/`ı`, `ş`/`ș`, `ç`).
+- **Preserves formatting** — Keeps surrounding punctuation, whitespace, and
+  original casing intact.
+- **Zero dependencies** — Pure Dart; works seamlessly in Flutter (iOS, Android,
+  Web, Desktop), Dart CLI, and server-side apps.
 
 ## Supported Languages
 
@@ -29,7 +39,8 @@ A lightweight, zero-dependency Dart package for detecting and censoring profanit
 | Portuguese | `pt` | `Language.pt` |
 | Turkish    | `tr` | `Language.tr` |
 
-Use `Language.codes` to enable all supported languages at once, or `Language.wordsFor(code)` to inspect a dictionary directly.
+Use `Language.codes` to enable all supported languages at once, or
+`Language.wordsFor(code)` to inspect a dictionary directly.
 
 ## Installation
 
@@ -73,7 +84,9 @@ void main() {
 }
 ```
 
-> The examples use Dart dot shorthands (e.g., `.firstLetter`, `.asterisk`, `.random`) for `CensorType` and `CensorBleepType`. Explicit enum values such as `CensorType.firstLetter` work identically.
+> The examples use Dart dot shorthands (e.g., `.firstLetter`, `.asterisk`,
+> `.random`) for `CensorType` and `CensorBleepType`. Explicit enum values such
+> as `CensorType.firstLetter` work identically.
 
 ## Examples
 
@@ -93,13 +106,13 @@ void main() {
   print(filter.censor('Asshole', censorType: .firstLetter));
   // A******
 
-  // Replace with pseudo-random characters (preserves uppercase/lowercase)
+  // Replace with pseudo-random letters (preserves uppercase/lowercase)
   print(filter.censor('FUCKER', bleepType: .random));
-  // e.g. KQPY^D (same length, uppercase preserved)
+  // e.g. KQPYWD (same length, uppercase preserved)
 
-  // Combine first-letter retention with random characters
+  // Combine first-letter retention with random letters
   print(filter.censor('Asshole', bleepType: .random, censorType: .firstLetter));
-  // e.g. A[m^y_r
+  // e.g. Akmbypr
 }
 ```
 
@@ -159,7 +172,8 @@ void main() {
 
 ### Real-World Example: Chat Moderation & Form Validation
 
-Reuse a single `Profanity` instance rather than recreating it on every call, because the underlying regular expression is compiled once in the constructor:
+Reuse a single `Profanity` instance rather than recreating it on every call,
+because the underlying regular expression is compiled once in the constructor:
 
 ```dart
 import 'package:dart_profanity/dart_profanity.dart';
@@ -210,7 +224,8 @@ class MessageModerator {
 | `CensorBleepType.asterisk` | Replaces masked characters with `*` (default). |
 | `CensorBleepType.random` | Replaces masked characters with pseudo-random ASCII characters while preserving original casing. |
 
-`CensorBleepType` also exposes `String mask(int length)` to generate a standalone replacement mask of a given length.
+`CensorBleepType` also exposes `String mask(int length, {Random? random})` to
+generate a standalone replacement mask of a given length.
 
 ### `Language`
 
@@ -222,13 +237,23 @@ class MessageModerator {
 
 ## Best Practices & Behavior Notes
 
-- **Reuse instances:** Constructing `Profanity` deduplicates words and compiles a combined `RegExp`. Create one instance per language configuration (e.g., as a field or dependency-injected service) and reuse it.
-- **Longest-match-first substring matching:** Words are sorted by length descending before matching so longer terms take precedence over shorter substrings (e.g., `asshole` is censored as a single 7-character match rather than `ass` + `hole`).
-- **Graceful handling of edge cases:** Passing an empty `languages` list, duplicate language codes, or unrecognized language codes will not throw — unsupported codes are ignored and an empty active dictionary simply leaves text unmodified.
+- **Reuse instances:** Constructing `Profanity` deduplicates words and compiles
+  a combined `RegExp`. Create one instance per language configuration (e.g., as
+  a field or dependency-injected service) and reuse it.
+- **Longest-match-first substring matching:** Words are sorted by length
+  descending before matching so longer terms take precedence over shorter
+  substrings (e.g., `asshole` is censored as a single 7-character match rather
+  than `ass` + `hole`).
+- **Graceful handling of edge cases:** Passing an empty `languages` list,
+  duplicate language codes, or unrecognized language codes will not throw —
+  unsupported codes are ignored and an empty active dictionary simply leaves
+  text unmodified.
 
 ## Contributing
 
-Contributions are welcome! Whether you want to expand existing dictionaries, add a new language, report false positives/negatives, or improve matching behavior:
+Contributions are welcome! Whether you want to expand existing dictionaries,
+add a new language, report false positives/negatives, or improve matching
+behavior:
 
 1. Fork the [repository](https://github.com/RahmiTufanoglu/dart_profanity).
 2. Create a feature branch (`git checkout -b feat/your-change`).
@@ -238,8 +263,11 @@ Contributions are welcome! Whether you want to expand existing dictionaries, add
    dart analyze
    dart test
    ```
-4. Open a pull request or file an issue on the [issue tracker](https://github.com/RahmiTufanoglu/dart_profanity/issues).
+4. Open a pull request or file an issue on the
+   [issue tracker](https://github.com/RahmiTufanoglu/dart_profanity/issues).
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](https://github.com/RahmiTufanoglu/dart_profanity/blob/main/LICENSE) file for details.
+This project is licensed under the MIT License — see the
+[LICENSE](https://github.com/RahmiTufanoglu/dart_profanity/blob/main/LICENSE)
+file for details.

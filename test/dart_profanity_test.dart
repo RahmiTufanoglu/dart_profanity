@@ -48,6 +48,16 @@ void main() {
       expect(unknownFilter.containsProfanity('fuck'), isFalse);
       expect(unknownFilter.censor('clean text'), equals('clean text'));
     });
+
+    test('defensively copies and exposes unmodifiable languages list', () {
+      final input = [Language.en];
+      final filter = Profanity(languages: input);
+      input.add(Language.de);
+
+      expect(filter.languages, equals(const [Language.en]));
+      expect(filter.containsProfanity('arschloch'), isFalse);
+      expect(() => filter.languages.add(Language.de), throwsUnsupportedError);
+    });
   });
 
   group('Profanity detection', () {
@@ -157,7 +167,7 @@ void main() {
       },
     );
 
-    test('prioritizes longer matches over shorter sub-matches (greedy replacement)', () {
+    test('prioritizes longer matches over shorter sub-matches (greedy)', () {
       expect(enFilter.censor('asshole', censorType: .full), equals('*******'));
       expect(
         enFilter.censor('asshole', censorType: .firstLetter),
@@ -232,12 +242,22 @@ void main() {
     });
 
     test('censors Spanish profanity', () {
-      final result = esFilter.censor(
-        'Vete a la mierda cabron',
-        bleepType: .asterisk,
-        censorType: .firstLetter,
+      expect(
+        esFilter.censor(
+          'Vete a la mierda cabron',
+          bleepType: .asterisk,
+          censorType: .firstLetter,
+        ),
+        equals('V*** * ** ****** c*****'),
       );
-      expect(result, equals('Vete a la m***** c*****'));
+      expect(
+        esFilter.censor(
+          'Eres un pendejo y cabron',
+          bleepType: .asterisk,
+          censorType: .firstLetter,
+        ),
+        equals('Eres un p****** y c*****'),
+      );
     });
 
     test('censors French profanity', () {
@@ -291,6 +311,76 @@ void main() {
 
       expect(result, hasLength(input.length));
       expect(result, equals(result.toUpperCase()));
+    });
+
+    test('preserves lowercase and mixed casing with random bleep type', () {
+      final lower = enFilter.censor('fucker', bleepType: .random);
+      expect(lower, hasLength(6));
+      expect(lower, equals(lower.toLowerCase()));
+
+      const mixedInput = 'FuCkEr';
+      final mixed = enFilter.censor(mixedInput, bleepType: .random);
+      expect(mixed, hasLength(mixedInput.length));
+      for (var i = 0; i < mixedInput.length; i++) {
+        final expectedUpper = i.isEven;
+        expect(
+          mixed[i],
+          equals(
+            expectedUpper ? mixed[i].toUpperCase() : mixed[i].toLowerCase(),
+          ),
+        );
+      }
+    });
+
+    test('censors multi-word phrases and preserves internal spaces', () {
+      expect(
+        enFilter.censor('alabama hot pocket'),
+        equals('******* *** ******'),
+      );
+      expect(
+        enFilter.censor('Alabama hot pocket', censorType: .firstLetter),
+        equals('A****** *** ******'),
+      );
+      expect(enFilter.censor('ass clown'), equals('*** *****'));
+      expect(deFilter.censor('Fresse halten!'), equals('****** ******!'));
+      expect(
+        trFilter.censor('allah belanı versin'),
+        equals('***** ****** ******'),
+      );
+
+      final randomPhrase = enFilter.censor(
+        'alabama hot pocket',
+        bleepType: .random,
+      );
+      expect(randomPhrase, hasLength(18));
+      expect(randomPhrase[7], equals(' '));
+      expect(randomPhrase[11], equals(' '));
+      expect(randomPhrase, isNot(equals('alabama hot pocket')));
+    });
+
+    test('applies word boundaries to short 2-letter terms', () {
+      expect(trFilter.containsProfanity('kitap'), isFalse);
+      expect(trFilter.containsProfanity('gitmek'), isFalse);
+      expect(trFilter.containsProfanity('koca'), isFalse);
+      expect(trFilter.containsProfanity('hoca'), isFalse);
+      expect(trFilter.containsProfanity('koç'), isFalse);
+      expect(
+        trFilter.censor('kitap gitmek koca hoca koç'),
+        equals('kitap gitmek koca hoca koç'),
+      );
+
+      expect(ptFilter.containsProfanity('cultura'), isFalse);
+      expect(ptFilter.containsProfanity('cuidado'), isFalse);
+      expect(ptFilter.containsProfanity('documento'), isFalse);
+      expect(ptFilter.censor('cultura cuidado'), equals('cultura cuidado'));
+
+      expect(enFilter.containsProfanity('exxon'), isFalse);
+
+      expect(trFilter.containsProfanity('sen bir it!'), isTrue);
+      expect(trFilter.censor('sen bir it!'), equals('sen bir **!'));
+      expect(trFilter.censor('OÇ'), equals('**'));
+      expect(ptFilter.censor('seu cu!'), equals('seu **!'));
+      expect(enFilter.censor('xx'), equals('**'));
     });
 
     test('censors multiple occurrences within the same token', () {

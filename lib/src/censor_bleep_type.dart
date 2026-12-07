@@ -20,13 +20,19 @@ enum CensorBleepType {
   static final _random = Random();
 
   /// Returns a replacement mask of [length] characters using this strategy.
-  String mask(int length) {
+  ///
+  /// When this is [CensorBleepType.random], an optional [random] generator can
+  /// be provided for deterministic output.
+  String mask(int length, {Random? random}) {
     if (length <= 0) return '';
 
     return switch (this) {
       .asterisk => '*' * length,
       .random => String.fromCharCodes(
-        Iterable<int>.generate(length, (_) => _random.nextInt(33) + 89),
+        Iterable<int>.generate(
+          length,
+          (_) => (random ?? _random).nextInt(26) + 97,
+        ),
       ),
     };
   }

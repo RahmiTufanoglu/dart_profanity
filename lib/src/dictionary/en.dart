@@ -1,3 +1,4 @@
+/// Profanity word list for English.
 const List<String> enWords = [
   '2 girls 1 cup',
   '2g1c',

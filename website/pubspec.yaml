@@ -1,0 +1,19 @@
+name: dart_profanity_website
+description: The Jaspr landing page for the dart_profanity Dart package.
+publish_to: none
+version: 0.0.1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  jaspr: ^0.23.4
+
+dev_dependencies:
+  build_runner: ^2.10.0
+  build_web_compilers: ^4.8.5
+  jaspr_builder: ^0.23.4
+  lints: ^6.0.0
+
+jaspr:
+  mode: static
