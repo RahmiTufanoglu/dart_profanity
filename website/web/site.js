@@ -1,4 +1,3 @@
-// Progressive enhancement: clipboard copy and Dart syntax highlighting.
 function bindCopy(btn, getText, onSuccess, onReset, { onError, delay = 2000 } = {}) {
   if (!btn || !navigator.clipboard) return;
   let timer;
@@ -39,28 +38,28 @@ bindCopy(
 const escapeHtml = (str) =>
   str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-function highlightDart(source) {
-  const tokenRegex = new RegExp(
-    [
-      '(?<comment>\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)',
-      '(?<string>r?"""[\\s\\S]*?"""|r?\'\'\'[\\s\\S]*?\'\'\'|r?"(?:[^"\\\\\\n]|\\\\.)*"|r?\'(?:[^\'\\\\\\n]|\\\\.)*\')',
-      '(?<number>\\b(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)\\b)',
-      '(?<keyword>\\b(?:import|final|const|var|void|class|enum|switch|case|default|return|await|async|required|super|this|true|false|null|if|else|for|in|while|do|break|continue|try|catch|finally|throw|rethrow|as|is|new|show|hide|part|of|extension|mixin|with|implements|extends|typedef|late|get|set|yield)\\b)',
-      '(?<param>\\b[a-z_][a-zA-Z0-9_]*(?=\\s*:(?!:)))',
-      '(?<type>\\b(?:int|double|num|bool|dynamic|String|Object|Type|List|Map|Set|Future|Stream)\\b|\\b[A-Z][a-zA-Z0-9_]*\\b)',
-      '(?<func>\\b[a-z_][a-zA-Z0-9_]*(?=\\s*(?:<[^>]+>)?\\())',
-      '(?<ident>\\b[a-z_][a-zA-Z0-9_]*\\b)',
-      '(?<op>=>|==|!=|<=|>=|&&|\\|\\||\\+\\+|--|\\+=|-=|\\*=|\\/=|\\?\\?|\\?\\.|[+\\-*/%=<>!&|^~?:])',
-      '(?<punct>[();,\\[\\]{}.])',
-    ].join('|'),
-    'g',
-  );
+const dartTokenRegex = new RegExp(
+  [
+    '(?<comment>\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)',
+    '(?<string>r?"""[\\s\\S]*?"""|r?\'\'\'[\\s\\S]*?\'\'\'|r?"(?:[^"\\\\\\n]|\\\\.)*"|r?\'(?:[^\'\\\\\\n]|\\\\.)*\')',
+    '(?<number>\\b(?:0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)\\b)',
+    '(?<keyword>\\b(?:import|final|const|var|void|class|enum|switch|case|default|return|await|async|required|super|this|true|false|null|if|else|for|in|while|do|break|continue|try|catch|finally|throw|rethrow|as|is|new|show|hide|part|of|extension|mixin|with|implements|extends|typedef|late|get|set|yield)\\b)',
+    '(?<param>\\b[a-z_][a-zA-Z0-9_]*(?=\\s*:(?!:)))',
+    '(?<type>\\b(?:int|double|num|bool|dynamic|String|Object|Type|List|Map|Set|Future|Stream)\\b|\\b[A-Z][a-zA-Z0-9_]*\\b)',
+    '(?<func>\\b[a-z_][a-zA-Z0-9_]*(?=\\s*(?:<[^>]+>)?\\())',
+    '(?<ident>\\b[a-z_][a-zA-Z0-9_]*\\b)',
+    '(?<op>=>|==|!=|<=|>=|&&|\\|\\||\\+\\+|--|\\+=|-=|\\*=|\\/=|\\?\\?|\\?\\.|[+\\-*/%=<>!&|^~?:])',
+    '(?<punct>[();,\\[\\]{}.])',
+  ].join('|'),
+  'g',
+);
 
+function highlightDart(source) {
   let lastIndex = 0;
   let html = '';
   let lastNonWhitespaceToken = '';
 
-  for (const match of source.matchAll(tokenRegex)) {
+  for (const match of source.matchAll(dartTokenRegex)) {
     if (match.index > lastIndex) {
       html += escapeHtml(source.slice(lastIndex, match.index));
     }

@@ -4,15 +4,14 @@ import 'package:jaspr/server.dart';
 import 'app.dart';
 import 'main.server.options.dart';
 
-/// Entry point for the static Jaspr landing page.
 void main() {
   Jaspr.initializeApp(options: defaultServerOptions);
   runApp(
-    Document(
+    const Document(
       lang: 'en',
       base: './',
       title: 'dart_profanity — Clean text in Dart. Zero dependencies.',
-      meta: const {
+      meta: {
         'description': 'Detect and censor profanity across 8 languages in pure Dart. Flexible masking, Unicode-safe, zero dependencies.',
         'theme-color': '#111113',
       },
@@ -21,7 +20,7 @@ void main() {
         link(rel: 'stylesheet', href: 'styles.css'),
         script(src: 'site.js', defer: true),
       ],
-      body: const App(),
+      body: App(),
     ),
   );
 }

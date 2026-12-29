@@ -3,7 +3,6 @@ import 'package:jaspr/jaspr.dart';
 
 import 'icon.dart';
 
-/// A card presenting a numbered usage step and highlighted Dart code snippet.
 class const CodeCard({
   required final String step,
   required final String title,
@@ -19,15 +18,15 @@ class const CodeCard({
         h3([Component.text(title)]),
         p([Component.text(description)]),
       ]),
-      button(
+      const button(
         classes: 'copy-code-btn',
-        type: ButtonType.button,
-        attributes: const {
+        type: .button,
+        attributes: {
           'aria-label': 'Copy code snippet',
           'title': 'Copy code',
           'hidden': '',
         },
-        [const Icon('copy')],
+        [Icon(.copy)],
       ),
     ]),
     pre([

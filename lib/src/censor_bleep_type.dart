@@ -26,13 +26,11 @@ enum CensorBleepType {
   String mask(int length, {Random? random}) {
     if (length <= 0) return '';
 
+    final generator = random ?? _random;
     return switch (this) {
       .asterisk => '*' * length,
       .random => String.fromCharCodes(
-        Iterable<int>.generate(
-          length,
-          (_) => (random ?? _random).nextInt(26) + 97,
-        ),
+        Iterable.generate(length, (_) => generator.nextInt(26) + 97),
       ),
     };
   }
