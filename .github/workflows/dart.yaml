@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - '**/README.md'
+      - 'website/**'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -23,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: dart pub get
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test example scripts
+        run: dart format --output=none --set-exit-if-changed lib test example
       - name: Run static analysis
         run: dart analyze --fatal-infos --fatal-warnings
       - name: Run tests

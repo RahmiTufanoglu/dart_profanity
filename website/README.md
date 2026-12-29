@@ -5,7 +5,7 @@ The page is pre-rendered to HTML; `site.js` progressively enhances the install c
 
 ## Development
 
-Requires Dart SDK `^3.13.0` and Jaspr CLI `0.23.4` or compatible. This is an independent Dart project, separate from the root `dart_profanity` package.
+Requires Dart SDK `^3.13.0` and Jaspr CLI `0.24.0-beta.3` or compatible. This is an independent Dart project, separate from the root `dart_profanity` package.
 
 ```sh
 cd website
