@@ -1,5 +1,6 @@
-/// Profanity word list for Dutch.
-const List<String> nlWords = [
+part of '../language.dart';
+
+const _nlWords = <String>[
   'aarsgarnaal',
   'aarslikker',
   'achterlijk',

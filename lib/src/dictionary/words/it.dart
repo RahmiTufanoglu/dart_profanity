@@ -1,5 +1,6 @@
-/// Profanity word list for Italian.
-const List<String> itWords = [
+part of '../language.dart';
+
+const _itWords = <String>[
   'affanculo',
   'allupato',
   'bagascia',

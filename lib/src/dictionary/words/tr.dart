@@ -1,5 +1,6 @@
-/// Profanity word list for Turkish.
-const List<String> trWords = [
+part of '../language.dart';
+
+const _trWords = <String>[
   'aciz',
   'adi',
   'adi herif',

@@ -1,5 +1,6 @@
-/// Profanity word list for English.
-const List<String> enWords = [
+part of '../language.dart';
+
+const _enWords = <String>[
   '2 girls 1 cup',
   '2g1c',
   'acrotomophilia',

@@ -13,6 +13,7 @@ linter:
   rules:
     - prefer_single_quotes
     - omit_local_variable_types
+    - omit_obvious_property_types
     - prefer_final_locals
     - avoid_annotating_with_dynamic
     - avoid_type_to_string

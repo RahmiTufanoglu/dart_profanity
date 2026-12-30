@@ -1,5 +1,6 @@
-/// Profanity word list for French.
-const List<String> frWords = [
+part of '../language.dart';
+
+const _frWords = <String>[
   'abrities',
   'abruti',
   'abrutie',

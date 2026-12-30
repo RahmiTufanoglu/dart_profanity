@@ -1,5 +1,6 @@
-/// Profanity word list for Portuguese.
-const List<String> ptWords = [
+part of '../language.dart';
+
+const _ptWords = <String>[
   'abestalhado',
   'abestallhada',
   'aborto',

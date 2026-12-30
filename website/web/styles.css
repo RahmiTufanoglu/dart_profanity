@@ -37,7 +37,6 @@ nav a:hover, .site-footer a:hover, .hero-meta a:hover { color: var(--foreground)
 .hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 42% 48% at 50% 30%, #9270da0d, transparent); }
 .hero-inner { position: relative; z-index: 1; max-width: 940px; margin: auto; padding: 76px 24px 64px; }
 
-/* Animated Mesh Gradient Backdrop */
 .mesh-gradient-container {
   position: absolute;
   inset: -60px -40px 0;
@@ -146,7 +145,6 @@ h2 { font-size: 25px; font-weight: 550; letter-spacing: -.8px; line-height: 1.35
 .code-card pre::-webkit-scrollbar-thumb:hover { background: #444153; }
 .code-card code { font-family: inherit; display: block; }
 
-/* Dart Syntax Highlighting Tokens */
 .hl-keyword { color: #ff7b72; font-weight: 500; }
 .hl-type { color: #79c0ff; }
 .hl-param { color: #e5c07b; }
@@ -161,7 +159,6 @@ h2 { font-size: 25px; font-weight: 550; letter-spacing: -.8px; line-height: 1.35
 .tip-badge { background: #242030; color: var(--accent); border: 1px solid #433b5a; font-size: 11px; font-weight: 650; text-transform: uppercase; padding: 2px 7px; border-radius: 4px; letter-spacing: .05em; }
 .code-footer-tip code { font-family: 'JetBrains Mono', monospace; font-size: 12px; background: #201e26; border: 1px solid #33313c; padding: 2px 6px; border-radius: 4px; color: #e2dfeb; }
 
-/* Supported Languages Section */
 .languages-section { border-top: 1px solid var(--line); padding-block: 52px 58px; }
 .language-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 34px; }
 .language-card { background: #16151a; border: 1px solid #2f2d36; border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s ease, background .15s ease; }
@@ -176,7 +173,6 @@ h2 { font-size: 25px; font-weight: 550; letter-spacing: -.8px; line-height: 1.35
 .footer-brand img { opacity: .8; }
 .site-footer a { text-underline-offset: 3px; }
 
-/* Properties Reference Section */
 .properties-section { border-top: 1px solid var(--line); padding-block: 56px 64px; }
 .property-group { margin-top: 40px; }
 .property-group-header { margin-bottom: 16px; }

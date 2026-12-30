@@ -12,7 +12,9 @@ void main() {
       base: './',
       title: 'dart_profanity — Clean text in Dart. Zero dependencies.',
       meta: {
-        'description': 'Detect and censor profanity across 8 languages in pure Dart. Flexible masking, Unicode-safe, zero dependencies.',
+        'description':
+            'Detect and censor profanity across 8 languages in pure Dart. '
+            'Flexible masking, Unicode-safe, zero dependencies.',
         'theme-color': '#111113',
       },
       head: [

@@ -1,5 +1,6 @@
-/// Profanity word list for German.
-const List<String> deWords = [
+part of '../language.dart';
+
+const _deWords = <String>[
   'abschaum',
   'affenarsch',
   'after',

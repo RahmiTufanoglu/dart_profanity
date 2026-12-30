@@ -2,6 +2,7 @@
 /// dictionaries and bleep styles.
 library;
 
-export 'src/censor_bleep_type.dart';
+export 'src/censoring/censor_bleep_type.dart';
+export 'src/censoring/censor_type.dart';
 export 'src/dictionary/language.dart';
-export 'src/profanity.dart';
+export 'src/filter/profanity.dart';

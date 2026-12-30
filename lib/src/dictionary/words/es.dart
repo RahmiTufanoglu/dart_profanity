@@ -1,5 +1,6 @@
-/// Profanity word list for Spanish.
-const List<String> esWords = [
+part of '../language.dart';
+
+const _esWords = <String>[
   'alcahueta',
   'alcahuete',
   'alcornoque',

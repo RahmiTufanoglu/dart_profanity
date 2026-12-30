@@ -11,10 +11,14 @@ analyzer:
 linter:
   rules:
     - directives_ordering
+    - omit_local_variable_types
+    - omit_obvious_property_types
     - prefer_const_constructors
     - prefer_const_declarations
+    - prefer_const_literals_to_create_immutables
     - prefer_final_locals
     - prefer_single_quotes
+    - sort_pub_dependencies
     - unnecessary_parenthesis
     - unnecessary_this
 

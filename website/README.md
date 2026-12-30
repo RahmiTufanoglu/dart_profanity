@@ -23,7 +23,9 @@ jaspr build
 
 Deploy the generated contents of `build/jaspr/` to any static host. Asset paths are relative so the site also works under a subdirectory.
 
-- `lib/app.dart`: page sections, copy, code examples, and API reference data.
+- `lib/app.dart`: root page composition.
+- `lib/features/`: feature-first landing page sections, data models, and copy.
+- `lib/shared/`: shared links, SVG icon component, and reusable UI primitives.
 - `lib/main.server.dart`: document metadata and asset links.
 - `web/styles.css`: responsive obsidian-and-lilac design tokens and layout.
 - `web/site.js`: clipboard copy feedback.

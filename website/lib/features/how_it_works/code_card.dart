@@ -1,22 +1,17 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-import 'icon.dart';
+import '../../shared/icon.dart';
+import 'code_examples.dart';
 
-class const CodeCard({
-  required final String step,
-  required final String title,
-  required final String description,
-  required final String snippet,
-  super.key,
-}) extends StatelessComponent {
+class const CodeCard(final CodeExample example, {super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) => article(classes: 'code-card', [
     div(classes: 'code-card-header', [
-      span(classes: 'step-badge', [Component.text(step)]),
+      span(classes: 'step-badge', [.text(example.step)]),
       div(classes: 'code-card-title-group', [
-        h3([Component.text(title)]),
-        p([Component.text(description)]),
+        h3([.text(example.title)]),
+        p([.text(example.description)]),
       ]),
       const button(
         classes: 'copy-code-btn',
@@ -30,7 +25,7 @@ class const CodeCard({
       ),
     ]),
     pre([
-      code([Component.text(snippet)]),
+      code([.text(example.snippet)]),
     ]),
   ]);
 }
