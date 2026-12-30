@@ -1,6 +1,6 @@
 part of '../language.dart';
 
-const _itWords = <String>[
+const _itWords = [
   'affanculo',
   'allupato',
   'bagascia',

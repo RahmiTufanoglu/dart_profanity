@@ -1,6 +1,6 @@
 part of '../language.dart';
 
-const _deWords = <String>[
+const _deWords = [
   'abschaum',
   'affenarsch',
   'after',

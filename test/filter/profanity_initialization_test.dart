@@ -41,7 +41,7 @@ void main() {
     });
 
     test('defensively copies and exposes unmodifiable languages list', () {
-      final input = <String>[Language.en];
+      final input = [Language.en];
       final filter = Profanity(languages: input);
       input.add(Language.de);
 

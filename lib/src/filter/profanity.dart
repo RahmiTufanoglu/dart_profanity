@@ -58,7 +58,7 @@ class Profanity({List<String> languages = const [Language.en]}) {
 }
 
 RegExp? _buildPattern(List<String> languages) {
-  final words = <String>{
+  final words = {
     for (final code in languages.toSet())
       for (final word in Language.wordsFor(code))
         if (word.isNotEmpty) _normalize(word),

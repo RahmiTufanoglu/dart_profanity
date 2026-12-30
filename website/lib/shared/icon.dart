@@ -3,6 +3,7 @@ import 'package:jaspr/jaspr.dart';
 
 enum const AppIcon(final String pathData) {
   copy('M9 9h11v11H9zM5 15H3V3h12v2'),
+  check('M20 6 9 17l-5-5'),
   github(
     'M9 19c-4 1-4-2-6-2m12 5v-3.5c0-1 .1-1.5-.5-2 3-.3 6-1.5 6-6'
     'A4.7 4.7 0 0 0 19 7c.2-1 .1-2-.3-3 0 0-1.2-.4-3.7 1'

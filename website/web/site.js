@@ -1,6 +1,64 @@
 const escapeHtml = (str) =>
   str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+/* ---------- Demand-Driven rAF Spring Manager (0% idle CPU) ---------- */
+const springs = [];
+let springRaf = 0;
+let lastSpringTime = 0;
+
+function stepSprings(now) {
+  springRaf = 0;
+  if (reducedMotion.matches) return;
+  const dt = Math.min(0.05, Math.max(0.001, (now - lastSpringTime) * 0.001));
+  lastSpringTime = now;
+
+  let active = false;
+  for (let i = 0; i < springs.length; i++) {
+    const s = springs[i];
+    if (!s.dirty) continue;
+    const factor = 1 - Math.exp(-dt * s.stiffness);
+    const next = s.value + (s.target - s.value) * factor;
+    if (Math.abs(s.target - next) < 0.001) {
+      s.value = s.target;
+      s.dirty = false;
+    } else {
+      s.value = next;
+      active = true;
+    }
+    s.apply(s.value);
+  }
+
+  if (active) {
+    springRaf = requestAnimationFrame(stepSprings);
+  }
+}
+
+function createSpring(initial, stiffness, apply) {
+  const s = { value: initial, target: initial, stiffness, apply, dirty: false };
+  springs.push(s);
+  return (next) => {
+    if (reducedMotion.matches) {
+      s.value = next;
+      s.target = next;
+      s.dirty = false;
+      apply(next);
+      return;
+    }
+    if (Math.abs(next - s.target) < 0.0005 && !s.dirty) return;
+    s.target = next;
+    s.dirty = true;
+    if (!springRaf) {
+      lastSpringTime = performance.now();
+      springRaf = requestAnimationFrame(stepSprings);
+    }
+  };
+}
+
+/* ---------- Dart Syntax Highlighting ---------- */
 const dartTokenRegex = new RegExp(
   [
     '(?<comment>\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)',
@@ -42,19 +100,33 @@ function highlightDart(source) {
   return lastIndex < source.length ? html + escapeHtml(source.slice(lastIndex)) : html;
 }
 
+/* ---------- Code Blocks: Syntax Highlighting + Copy Morph ---------- */
+const codeSources = new WeakMap();
+
 document.querySelectorAll('.docs-code-block').forEach((block) => {
   const copyBtn = block.querySelector('.copy-code-btn');
+  const actionsWrap = block.querySelector('.docs-code-actions');
+  const headerEl = block.querySelector('.docs-code-header');
   const codeEl = block.querySelector('code');
   if (!codeEl) return;
-  const rawSnippet = codeEl.textContent;
+
+  codeSources.set(block, codeEl.textContent);
+
   if (copyBtn && navigator.clipboard) {
     let timer;
     copyBtn.hidden = false;
     copyBtn.addEventListener('click', async () => {
       clearTimeout(timer);
+      const currentRaw = codeSources.get(block) ?? codeEl.textContent;
       try {
-        await navigator.clipboard.writeText(rawSnippet);
+        await navigator.clipboard.writeText(currentRaw);
         copyBtn.classList.add('copied');
+        actionsWrap?.classList.add('is-copied');
+        if (headerEl) {
+          headerEl.classList.remove('is-copied');
+          void headerEl.offsetWidth;
+          headerEl.classList.add('is-copied');
+        }
         copyBtn.setAttribute('aria-label', 'Code snippet copied');
         copyBtn.setAttribute('title', 'Copied!');
       } catch {
@@ -62,17 +134,172 @@ document.querySelectorAll('.docs-code-block').forEach((block) => {
       }
       timer = setTimeout(() => {
         copyBtn.classList.remove('copied');
+        actionsWrap?.classList.remove('is-copied');
+        headerEl?.classList.remove('is-copied');
         copyBtn.setAttribute('aria-label', 'Copy code snippet');
         copyBtn.setAttribute('title', 'Copy code');
       }, 2000);
     });
   }
+
   if (codeEl.classList.contains('lang-dart')) {
-    codeEl.innerHTML = highlightDart(rawSnippet);
+    codeEl.innerHTML = highlightDart(codeSources.get(block));
   }
 });
 
-/* ---------- Mobile Sidebar Drawer ---------- */
+/* ---------- Interactive Live Redaction Demo ---------- */
+function initRedactionDemo() {
+  const demo = document.querySelector('[data-redaction-demo]');
+  if (!demo) return;
+  const inputEl = demo.querySelector('[data-redaction-input]');
+  const resultEl = demo.querySelector('[data-redaction-result]');
+  const modeButtons = Array.from(demo.querySelectorAll('[data-redaction-mode]'));
+  if (!inputEl || !resultEl || !modeButtons.length) return;
+
+  const upperChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const scrambleChars = '*#!?@$%';
+
+  const makeRandomMask = (len) => {
+    let out = '';
+    for (let i = 0; i < len; i++) {
+      out += upperChars[Math.floor(Math.random() * upperChars.length)];
+    }
+    return out;
+  };
+
+  const cases = {
+    full: { input: 'Hello, fucker!', prefix: 'Hello, ', bad: 'fucker', masked: () => '******', suffix: '!' },
+    firstLetter: { input: '🖕bitch', prefix: '🖕', bad: 'bitch', masked: () => 'b****', suffix: '' },
+    random: { input: 'FUCKER', prefix: '', bad: 'FUCKER', masked: () => makeRandomMask(6), suffix: '' },
+  };
+  const modeOrder = ['full', 'firstLetter', 'random'];
+
+  let currentMode = 'full';
+  let scrambleRaf = 0;
+  let cycleTimer = 0;
+  let demoVisible = true;
+
+  function applyMode(mode, animate = true) {
+    const preset = cases[mode];
+    if (!preset) return;
+    currentMode = mode;
+
+    modeButtons.forEach((btn) => {
+      const active = btn.dataset.redactionMode === mode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+
+    const targetMask = preset.masked();
+    inputEl.textContent = preset.input;
+
+    cancelAnimationFrame(scrambleRaf);
+    if (!animate || reducedMotion.matches) {
+      resultEl.textContent = `${preset.prefix}${targetMask}${preset.suffix}`;
+      resultEl.classList.remove('is-scanning');
+      return;
+    }
+
+    const duration = 360;
+    const start = performance.now();
+    const pool = mode === 'random' ? upperChars : scrambleChars;
+    resultEl.classList.add('is-scanning');
+
+    const frame = (now) => {
+      const t = clamp((now - start) / duration, 0, 1);
+      const settled = Math.floor(t * targetMask.length);
+      let mid = '';
+      for (let i = 0; i < targetMask.length; i++) {
+        if (i < settled || targetMask[i] === 'b' && mode === 'firstLetter' && i === 0) {
+          mid += targetMask[i];
+        } else {
+          mid += pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+      resultEl.textContent = `${preset.prefix}${mid}${preset.suffix}`;
+      if (t < 1) {
+        scrambleRaf = requestAnimationFrame(frame);
+      } else {
+        resultEl.textContent = `${preset.prefix}${targetMask}${preset.suffix}`;
+        resultEl.classList.remove('is-scanning');
+      }
+    };
+    scrambleRaf = requestAnimationFrame(frame);
+  }
+
+  function scheduleCycle() {
+    clearInterval(cycleTimer);
+    if (reducedMotion.matches || !demoVisible || document.hidden) return;
+    cycleTimer = setInterval(() => {
+      const nextIdx = (modeOrder.indexOf(currentMode) + 1) % modeOrder.length;
+      applyMode(modeOrder[nextIdx], true);
+    }, 3600);
+  }
+
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyMode(btn.dataset.redactionMode || 'full', true);
+      scheduleCycle();
+    });
+  });
+
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      demoVisible = entries.some((entry) => entry.isIntersecting);
+      scheduleCycle();
+    }).observe(demo);
+  }
+
+  document.addEventListener('visibilitychange', scheduleCycle);
+  reducedMotion.addEventListener('change', scheduleCycle);
+  scheduleCycle();
+}
+
+initRedactionDemo();
+
+/* ---------- Interactive Language Chip Switcher ---------- */
+function initLanguageSwitcher() {
+  const chips = Array.from(document.querySelectorAll('[data-lang-chip]'));
+  const block = document.querySelector('[data-code-id="lang-lookup"]');
+  const codeEl = block?.querySelector('code');
+  if (!chips.length || !block || !codeEl) return;
+
+  const varNames = {
+    en: 'englishWords',
+    de: 'germanWords',
+    es: 'spanishWords',
+    fr: 'frenchWords',
+    it: 'italianWords',
+    nl: 'dutchWords',
+    pt: 'portugueseWords',
+    tr: 'turkishWords',
+  };
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const code = chip.dataset.langChip || 'de';
+      const varName = varNames[code] || 'words';
+
+      chips.forEach((other) => {
+        const active = other === chip;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-pressed', String(active));
+      });
+
+      const nextSource = `final filter = Profanity(languages: Language.codes);\nfinal ${varName} = Language.wordsFor(Language.${code});`;
+      codeSources.set(block, nextSource);
+      codeEl.innerHTML = highlightDart(nextSource);
+
+      block.classList.remove('is-updated');
+      void block.offsetWidth;
+      block.classList.add('is-updated');
+    });
+  });
+}
+
+initLanguageSwitcher();
+
+/* ---------- Smooth Mobile Sidebar Drawer ---------- */
 function initDocsDrawer() {
   const sidebar = document.getElementById('docs-sidebar');
   const toggleBtn = document.getElementById('docs-menu-toggle');
@@ -80,10 +307,16 @@ function initDocsDrawer() {
   const backdrop = document.getElementById('docs-drawer-backdrop');
   if (!sidebar || !toggleBtn || !backdrop) return;
 
+  backdrop.hidden = false;
+
   function setOpen(open) {
     sidebar.classList.toggle('is-open', open);
-    backdrop.hidden = !open;
+    backdrop.classList.toggle('is-open', open);
+    backdrop.setAttribute('aria-hidden', String(!open));
     toggleBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    }
   }
 
   toggleBtn.addEventListener('click', () => {
@@ -105,15 +338,37 @@ function initDocsDrawer() {
 
 initDocsDrawer();
 
-/* ---------- Active Section Scroll-Spy ---------- */
-function initScrollSpy() {
+/* ---------- Scroll Progress, Topbar Elevation & Gliding Sidebar Scroll-Spy ---------- */
+function initScrollChromeAndSpy() {
+  const topbar = document.querySelector('.docs-topbar');
+  const indicator = document.querySelector('[data-sidebar-indicator]');
   const navLinks = Array.from(document.querySelectorAll('.sidebar-link'));
   const targets = navLinks
     .map((link) => document.getElementById(link.hash.slice(1)))
     .filter(Boolean);
-  if (!targets.length || !navLinks.length) return;
+
+  if (indicator && navLinks.length) {
+    document.documentElement.classList.add('sidebar-pill-ready');
+  }
+
+  let activeId = '';
+
+  function updateSidebarIndicator() {
+    if (!indicator) return;
+    const activeLink = navLinks.find((link) => link.classList.contains('is-active'));
+    if (!activeLink || activeLink.offsetHeight === 0) {
+      indicator.classList.remove('is-visible');
+      return;
+    }
+    const row = activeLink.closest('li') || activeLink;
+    indicator.style.setProperty('--ind-y', `${row.offsetTop}px`);
+    indicator.style.setProperty('--ind-h', `${activeLink.offsetHeight}px`);
+    indicator.classList.add('is-visible');
+  }
 
   function setActive(id) {
+    if (!id || id === activeId) return;
+    activeId = id;
     const hash = `#${id}`;
     navLinks.forEach((link) => {
       const active = link.getAttribute('href') === hash;
@@ -124,35 +379,116 @@ function initScrollSpy() {
         link.removeAttribute('aria-current');
       }
     });
+    updateSidebarIndicator();
   }
 
-  setActive(targets[0].id);
+  function updateScroll() {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const progress = clamp(window.scrollY / maxScroll, 0, 1);
+    document.documentElement.style.setProperty('--scroll-progress', progress.toFixed(4));
+    if (topbar) topbar.dataset.scrolled = window.scrollY > 12 ? 'true' : 'false';
 
-  const visible = new Set();
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          visible.add(entry.target.id);
-        } else {
-          visible.delete(entry.target.id);
-        }
-      });
-      const firstVisible = targets.find((el) => visible.has(el.id));
-      if (firstVisible) {
-        setActive(firstVisible.id);
+    if (targets.length) {
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+      if (atBottom) {
+        setActive(targets[targets.length - 1].id);
+        return;
       }
-    },
-    { rootMargin: '-72px 0px -60% 0px', threshold: 0 },
-  );
+      const focalY = (topbar?.offsetHeight || 56) + 110;
+      let current = targets[0].id;
+      for (const el of targets) {
+        if (el.getBoundingClientRect().top <= focalY) {
+          current = el.id;
+        }
+      }
+      setActive(current);
+    }
+  }
 
-  targets.forEach((target) => observer.observe(target));
+  let raf = 0;
+  const schedule = () => {
+    if (!raf) {
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        updateScroll();
+      });
+    }
+  };
+
+  updateScroll();
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', () => {
+    schedule();
+    updateSidebarIndicator();
+  });
 }
 
-initScrollSpy();
+initScrollChromeAndSpy();
 
-/* ---------- WebGL Ribbed Glass Complementary Ribbon ---------- */
+/* ---------- Heading Anchor Copy Feedback ---------- */
+document.querySelectorAll('.heading-anchor').forEach((anchor) => {
+  anchor.addEventListener('click', async () => {
+    if (!navigator.clipboard) return;
+    try {
+      const url = new URL(anchor.getAttribute('href') || '', window.location.href).href;
+      await navigator.clipboard.writeText(url);
+      anchor.classList.add('is-copied');
+      setTimeout(() => anchor.classList.remove('is-copied'), 1500);
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  });
+});
+
+/* ---------- Kinetic Scroll Reveals ---------- */
+if (!reducedMotion.matches && 'IntersectionObserver' in window) {
+  document.documentElement.classList.add('motion-ready');
+  const revealObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (isIntersecting) {
+          target.classList.add('is-visible');
+          observer.unobserve(target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -24px 0px' },
+  );
+  document.querySelectorAll('[data-reveal]').forEach((el) => revealObserver.observe(el));
+}
+
+/* ---------- Fine-Pointer Spotlight & Magnetic Controls ---------- */
+if (!reducedMotion.matches && finePointer.matches) {
+  document.querySelectorAll('[data-spotlight]').forEach((card) => {
+    card.addEventListener('pointermove', (event) => {
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--spot-x', `${(event.clientX - rect.left).toFixed(0)}px`);
+      card.style.setProperty('--spot-y', `${(event.clientY - rect.top).toFixed(0)}px`);
+      card.style.setProperty('--spot-opacity', '1');
+    }, { passive: true });
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--spot-opacity', '0');
+    });
+  });
+
+  document.querySelectorAll('[data-magnetic]').forEach((el) => {
+    const mx = createSpring(0, 14, (v) => el.style.setProperty('--mag-x', `${v.toFixed(2)}px`));
+    const my = createSpring(0, 14, (v) => el.style.setProperty('--mag-y', `${v.toFixed(2)}px`));
+    el.addEventListener('pointermove', (event) => {
+      const rect = el.getBoundingClientRect();
+      const dx = ((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 8;
+      const dy = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 6;
+      mx(clamp(dx, -4, 4));
+      my(clamp(dy, -3, 3));
+    }, { passive: true });
+    el.addEventListener('pointerleave', () => {
+      mx(0);
+      my(0);
+    });
+  });
+}
+
+/* ---------- WebGL Ribbed Glass Complementary Ribbon (Pointer + Scroll Reactive) ---------- */
 const VERTEX_SHADER_SRC = `
   attribute vec2 a_pos;
   void main() {
@@ -166,39 +502,39 @@ const FRAGMENT_SHADER_SRC = `
   uniform vec2 u_resolution;
   uniform float u_dpr;
   uniform float u_time;
+  uniform vec2 u_pointer;
+  uniform float u_pointer_active;
+  uniform float u_scroll;
 
   const float TAU = 6.28318530718;
   const float PI = 3.14159265359;
   const float RIB_WIDTH = 60.0;
 
-  // Imperceptible static hash for anti-banding in dark regions (never flickers)
   float hash12(vec2 p) {
     vec3 p3 = fract(vec3(p.xyx) * 0.1031);
     p3 += dot(p3, p3.yzx + 33.33);
     return fract((p3.x + p3.y) * p3.z);
   }
 
-  // Shape first: ribbon position (0 = top edge, 1 = bottom edge) across ~40% banner height
-  float ribbonField(vec2 p, float time) {
-    float bigWave = 0.052 * sin(p.x * 4.8 - time * (TAU / 9.0));
-    float smallWave = 0.018 * sin(p.x * 11.4 + time * (TAU / 4.2) + 1.1);
-    float centerY = 0.78 - 0.04 * (p.x - 0.5) + bigWave + smallWave;
-    float bandHeight = 0.40;
+  float ribbonField(vec2 p, float time, float scrollShift) {
+    float bigWave = 0.048 * sin(p.x * 4.8 - time * (TAU / 9.0));
+    float smallWave = 0.016 * sin(p.x * 11.4 + time * (TAU / 4.2) + 1.1);
+    float centerY = 0.81 - scrollShift * 0.07 - 0.035 * (p.x - 0.5) + bigWave + smallWave;
+    float bandHeight = 0.36;
     return (p.y - (centerY - bandHeight * 0.5)) / bandHeight;
   }
 
-  // Precomputed OKLab stops for #07080F, #1F4BFF, #FFF0DC, #FF8F2B, #E8382C, #07080F
   vec3 sampleOklab(float t) {
     vec3 c = vec3(0.136984, 0.001878, -0.015746);
-    c = mix(c, vec3(0.521657, -0.020936, -0.265707), smoothstep(0.00, 0.20, t));
-    c = mix(c, vec3(0.961721, 0.007898, 0.029943), smoothstep(0.20, 0.44, t));
-    c = mix(c, vec3(0.756705, 0.094386, 0.141461), smoothstep(0.44, 0.64, t));
-    c = mix(c, vec3(0.611748, 0.186971, 0.103415), smoothstep(0.64, 0.82, t));
-    c = mix(c, vec3(0.136984, 0.001878, -0.015746), smoothstep(0.82, 1.00, t));
+    c = mix(c, vec3(0.521657, -0.020936, -0.265707), smoothstep(0.00, 0.22, t));
+    c = mix(c, vec3(0.690130, -0.008656, -0.161717), smoothstep(0.22, 0.44, t));
+    c = mix(c, vec3(0.976900, 0.004705, 0.017968), smoothstep(0.44, 0.60, t));
+    c = mix(c, vec3(0.827586, -0.064668, -0.077943), smoothstep(0.60, 0.76, t));
+    c = mix(c, vec3(0.852532, -0.118208, 0.039244), smoothstep(0.76, 0.89, t));
+    c = mix(c, vec3(0.136984, 0.001878, -0.015746), smoothstep(0.89, 1.00, t));
     return c;
   }
 
-  // Exact OKLab -> Linear sRGB (Bjorn Ottosson)
   vec3 oklabToLinearSrgb(vec3 lab) {
     float l_ = lab.x + 0.3963377774 * lab.y + 0.2158037573 * lab.z;
     float m_ = lab.x - 0.1055613458 * lab.y - 0.0638541728 * lab.z;
@@ -227,26 +563,24 @@ const FRAGMENT_SHADER_SRC = `
     vec2 cssPos = vec2(gl_FragCoord.x, u_resolution.y - gl_FragCoord.y) / u_dpr;
     vec2 uv = cssPos / cssSize;
 
-    // 1. Ribbed glass geometry: 60px wide still vertical ribs
     float ribIndex = floor(cssPos.x / RIB_WIDTH);
     float ribLocal = fract(cssPos.x / RIB_WIDTH);
     float ribCenterX = (ribIndex + 0.5) * RIB_WIDTH;
     float centered = ribLocal - 0.5;
 
-    // Squeeze a wider slice of the ribbon horizontally into each rib
-    float lens = centered * 2.35 + 0.18 * sin(centered * PI);
+    // Subtle cursor-driven glass refraction & specular boost across nearby ribs
+    float pDist = abs(uv.x - u_pointer.x);
+    float pInfluence = exp(-pDist * pDist * 26.0) * u_pointer_active;
+    float lens = centered * (2.35 + pInfluence * 0.45) + 0.18 * sin(centered * PI);
     float sampleU = (ribCenterX + lens * RIB_WIDTH) / cssSize.x;
 
-    // 2. Shape -> Surface modifies the single scalar position in the color list
-    float s = ribbonField(vec2(sampleU, uv.y), u_time);
-    float slant = centered * 0.22 + 0.04 * sin(centered * PI);
+    float s = ribbonField(vec2(sampleU, uv.y), u_time, u_scroll);
+    float slant = centered * 0.22 + 0.04 * sin(centered * PI) + pInfluence * (u_pointer.y - 0.5) * 0.08;
     float t = clamp(s + slant, 0.0, 1.0);
 
-    // 3. Turn into color last (OKLab interpolation -> linear sRGB)
     vec3 lab = sampleOklab(t);
     vec3 col = clamp(oklabToLinearSrgb(lab), 0.0, 1.0);
 
-    // Ribbed glass edge lighting: thin light on the left, soft shadow on the right
     float glow = smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(0.86, 1.0, t));
     float leftEdge = exp(-ribLocal * 26.0);
     float leftSheen = exp(-ribLocal * 7.0);
@@ -256,8 +590,9 @@ const FRAGMENT_SHADER_SRC = `
     float shade = 1.0 - rightShadow * (0.28 + 0.16 * glow) - seamGroove * 0.18;
     col *= shade;
 
-    vec3 edgeTint = mix(vec3(0.75, 0.80, 1.0), vec3(1.0, 0.94, 0.86), smoothstep(0.25, 0.72, t));
-    col += edgeTint * (leftEdge * (0.018 + 0.11 * glow) + leftSheen * (0.004 + 0.024 * glow));
+    vec3 edgeTint = mix(vec3(0.68, 0.78, 1.0), vec3(0.78, 0.96, 0.91), smoothstep(0.40, 0.82, t));
+    float edgeBoost = 1.0 + pInfluence * 0.9;
+    col += edgeTint * edgeBoost * (leftEdge * (0.018 + 0.11 * glow) + leftSheen * (0.004 + 0.024 * glow));
 
     vec3 srgb = linearToSrgb(col);
     float dither = (hash12(gl_FragCoord.xy) - 0.5) / 255.0;
@@ -333,12 +668,22 @@ function initRibbedGlass() {
   const resLoc = gl.getUniformLocation(program, 'u_resolution');
   const dprLoc = gl.getUniformLocation(program, 'u_dpr');
   const timeLoc = gl.getUniformLocation(program, 'u_time');
+  const pointerLoc = gl.getUniformLocation(program, 'u_pointer');
+  const pointerActiveLoc = gl.getUniformLocation(program, 'u_pointer_active');
+  const scrollLoc = gl.getUniformLocation(program, 'u_scroll');
 
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let rafId = 0;
   let isVisible = true;
   let elapsed = 2.0;
   let lastFrameTime = performance.now();
+  let pointerX = 0.5;
+  let pointerY = 0.5;
+  let targetPointerX = 0.5;
+  let targetPointerY = 0.5;
+  let pointerActive = 0;
+  let targetPointerActive = 0;
+  let scrollShift = 0;
+  let targetScrollShift = 0;
 
   function resize() {
     const rect = container.getBoundingClientRect();
@@ -356,25 +701,52 @@ function initRibbedGlass() {
 
   function render(timeSeconds) {
     gl.uniform1f(timeLoc, timeSeconds);
+    gl.uniform2f(pointerLoc, pointerX, pointerY);
+    gl.uniform1f(pointerActiveLoc, pointerActive);
+    gl.uniform1f(scrollLoc, scrollShift);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
   function tick(now) {
     rafId = 0;
-    if (!isVisible || reducedMotion.matches) return;
+    if (!isVisible || reducedMotion.matches || document.hidden) return;
     const dt = Math.min(0.1, (now - lastFrameTime) * 0.001);
     lastFrameTime = now;
     elapsed += dt;
+
+    const pEase = 1 - Math.exp(-dt * 6.5);
+    pointerX += (targetPointerX - pointerX) * pEase;
+    pointerY += (targetPointerY - pointerY) * pEase;
+    pointerActive += (targetPointerActive - pointerActive) * pEase;
+    scrollShift += (targetScrollShift - scrollShift) * (1 - Math.exp(-dt * 7.0));
+
     render(elapsed);
     rafId = requestAnimationFrame(tick);
   }
 
   function schedule() {
-    if (!rafId && isVisible && !reducedMotion.matches) {
+    if (!rafId && isVisible && !reducedMotion.matches && !document.hidden) {
       lastFrameTime = performance.now();
       rafId = requestAnimationFrame(tick);
     }
   }
+
+  if (finePointer.matches) {
+    container.addEventListener('pointermove', (event) => {
+      if (reducedMotion.matches) return;
+      const rect = container.getBoundingClientRect();
+      targetPointerX = clamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+      targetPointerY = clamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+      targetPointerActive = 1;
+    }, { passive: true });
+    container.addEventListener('pointerleave', () => {
+      targetPointerActive = 0;
+    });
+  }
+
+  window.addEventListener('scroll', () => {
+    targetScrollShift = clamp(window.scrollY / Math.max(1, container.offsetHeight), 0, 1);
+  }, { passive: true });
 
   resize();
   render(elapsed);
@@ -389,12 +761,23 @@ function initRibbedGlass() {
     if (isVisible) schedule();
   }).observe(container);
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    } else {
+      schedule();
+    }
+  });
+
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches) {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      pointerActive = 0;
+      scrollShift = 0;
       render(2.0);
     } else {
       schedule();

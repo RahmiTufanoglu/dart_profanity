@@ -48,7 +48,10 @@ class const SiteHeader({super.key}) extends StatelessComponent {
             a(
               href: repositoryUrl,
               classes: 'github-link',
-              attributes: {'aria-label': 'GitHub repository'},
+              attributes: {
+                'aria-label': 'GitHub repository',
+                'data-magnetic': '',
+              },
               [
                 Icon(.github),
                 span([.text('GitHub')]),
@@ -57,6 +60,11 @@ class const SiteHeader({super.key}) extends StatelessComponent {
           ],
         ),
       ]),
+      div(
+        classes: 'scroll-progress',
+        attributes: {'aria-hidden': 'true'},
+        [],
+      ),
     ],
   );
 }

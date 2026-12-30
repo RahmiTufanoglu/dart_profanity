@@ -34,7 +34,7 @@ abstract final class Language {
   static const tr = 'tr';
 
   /// All supported language codes.
-  static const codes = <String>[en, de, es, fr, it, nl, pt, tr];
+  static const codes = [en, de, es, fr, it, nl, pt, tr];
 
   /// Returns the profanity word list for [languageCode], or an empty list if
   /// unsupported.

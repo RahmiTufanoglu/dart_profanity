@@ -1,6 +1,6 @@
 part of '../language.dart';
 
-const _enWords = <String>[
+const _enWords = [
   '2 girls 1 cup',
   '2g1c',
   'acrotomophilia',

@@ -12,6 +12,15 @@ import 'features/layout/site_header.dart';
 class const App({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) => const .fragment([
+    div(
+      classes: 'page-ambient',
+      attributes: {'aria-hidden': 'true'},
+      [
+        div(classes: 'page-ambient-glow page-ambient-glow--blue', []),
+        div(classes: 'page-ambient-glow page-ambient-glow--amber', []),
+        div(classes: 'page-ambient-ribs', []),
+      ],
+    ),
     a(href: '#main', classes: 'skip-link', [.text('Skip to documentation')]),
     SiteHeader(),
     div(classes: 'docs-shell', [

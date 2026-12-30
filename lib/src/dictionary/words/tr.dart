@@ -1,6 +1,6 @@
 part of '../language.dart';
 
-const _trWords = <String>[
+const _trWords = [
   'aciz',
   'adi',
   'adi herif',

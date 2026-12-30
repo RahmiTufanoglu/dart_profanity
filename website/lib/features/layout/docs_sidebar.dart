@@ -3,7 +3,7 @@ import 'package:jaspr/jaspr.dart';
 
 import '../../shared/icon.dart';
 
-const _navItems = <(String href, String label)>[
+const _navItems = [
   ('#overview', 'Overview'),
   ('#quick-start', 'Quick Start'),
   ('#languages', 'Languages'),
@@ -31,11 +31,28 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
         classes: 'sidebar-nav',
         [
           const p(classes: 'sidebar-group-title', [.text('Documentation')]),
-          ul(classes: 'sidebar-list', [
-            for (final (href, label) in _navItems)
-              li([
-                a(href: href, classes: 'sidebar-link', [.text(label)]),
-              ]),
+          div(classes: 'sidebar-list-wrap', [
+            const span(
+              classes: 'sidebar-indicator',
+              attributes: {
+                'aria-hidden': 'true',
+                'data-sidebar-indicator': '',
+              },
+              [],
+            ),
+            ul(classes: 'sidebar-list', [
+              for (var i = 0; i < _navItems.length; i++)
+                li(
+                  attributes: {'style': '--stagger: $i;'},
+                  [
+                    a(
+                      href: _navItems[i].$1,
+                      classes: 'sidebar-link',
+                      [.text(_navItems[i].$2)],
+                    ),
+                  ],
+                ),
+            ]),
           ]),
         ],
       ),

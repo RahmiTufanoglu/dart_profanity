@@ -26,21 +26,116 @@ class const DocsBanner({super.key}) extends StatelessComponent {
           ],
         ),
         div(classes: 'docs-banner-inner', [
-          h1(id: 'doc-title', [.text('dart_profanity')]),
-          p(classes: 'docs-lead', [
-            .text('Detect and censor profanity across 8 languages in pure Dart. Zero dependencies.'),
-          ]),
-          div(classes: 'docs-meta-row', [
-            span(classes: 'docs-badge', [.text(packageVersion)]),
-            span(classes: 'docs-badge', [.text('Zero deps')]),
-            span(classes: 'docs-badge', [.text('MIT')]),
-          ]),
+          h1(
+            id: 'doc-title',
+            classes: 'hero-enter',
+            attributes: {'style': '--enter-i: 0;'},
+            [.text('dart_profanity')],
+          ),
+          p(
+            classes: 'docs-lead hero-enter',
+            attributes: {'style': '--enter-i: 1;'},
+            [
+              .text(
+                'Detect and censor profanity across 8 languages in pure Dart. Zero dependencies.',
+              ),
+            ],
+          ),
+          div(
+            classes: 'docs-meta-row hero-enter',
+            attributes: {'style': '--enter-i: 2;'},
+            [
+              span(
+                classes: 'docs-badge',
+                attributes: {'style': '--badge-i: 0;'},
+                [.text(packageVersion)],
+              ),
+              span(
+                classes: 'docs-badge',
+                attributes: {'style': '--badge-i: 1;'},
+                [.text('Zero deps')],
+              ),
+              span(
+                classes: 'docs-badge',
+                attributes: {'style': '--badge-i: 2;'},
+                [.text('MIT')],
+              ),
+            ],
+          ),
+          div(
+            classes: 'redaction-demo hero-enter',
+            attributes: {'data-redaction-demo': '', 'style': '--enter-i: 3;'},
+            [
+              div(classes: 'redaction-demo-top', [
+                span(classes: 'redaction-demo-label', [
+                  span(
+                    classes: 'redaction-live-dot',
+                    attributes: {'aria-hidden': 'true'},
+                    [],
+                  ),
+                  .text('Live filter'),
+                ]),
+                div(
+                  classes: 'redaction-modes',
+                  attributes: {'role': 'group', 'aria-label': 'Censor mode'},
+                  [
+                    button(
+                      type: .button,
+                      classes: 'redaction-mode-btn is-active',
+                      attributes: {
+                        'data-redaction-mode': 'full',
+                        'aria-pressed': 'true',
+                      },
+                      [.text('.full')],
+                    ),
+                    button(
+                      type: .button,
+                      classes: 'redaction-mode-btn',
+                      attributes: {
+                        'data-redaction-mode': 'firstLetter',
+                        'aria-pressed': 'false',
+                      },
+                      [.text('.firstLetter')],
+                    ),
+                    button(
+                      type: .button,
+                      classes: 'redaction-mode-btn',
+                      attributes: {
+                        'data-redaction-mode': 'random',
+                        'aria-pressed': 'false',
+                      },
+                      [.text('.random')],
+                    ),
+                  ],
+                ),
+              ]),
+              div(classes: 'redaction-output', [
+                span(
+                  classes: 'redaction-input',
+                  attributes: {'data-redaction-input': ''},
+                  [.text('Hello, fucker!')],
+                ),
+                span(
+                  classes: 'redaction-arrow',
+                  attributes: {'aria-hidden': 'true'},
+                  [.text('→')],
+                ),
+                code(
+                  classes: 'redaction-result',
+                  attributes: {'data-redaction-result': ''},
+                  [.text('Hello, ******!')],
+                ),
+              ]),
+            ],
+          ),
         ]),
       ]),
       DocsCodeBlock(
         title: 'Install',
         language: 'bash',
         codeText: 'dart pub add dart_profanity',
+        reveal: false,
+        extraClasses: 'hero-enter hero-install',
       ),
     ],
   );

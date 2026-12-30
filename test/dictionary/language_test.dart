@@ -6,7 +6,7 @@ void main() {
     test('defines all 8 supported language codes', () {
       expect(
         Language.codes,
-        equals([
+        equals(const [
           Language.en,
           Language.de,
           Language.es,

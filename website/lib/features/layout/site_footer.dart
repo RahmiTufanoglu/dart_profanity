@@ -7,6 +7,7 @@ class const SiteFooter({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) => const footer(
     classes: 'docs-footer',
+    attributes: {'data-reveal': ''},
     [
       p([.text('dart_profanity $packageVersion · MIT')]),
       div(classes: 'docs-footer-links', [

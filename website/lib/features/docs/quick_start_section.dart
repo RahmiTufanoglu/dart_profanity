@@ -8,7 +8,7 @@ class const QuickStartSection({super.key}) extends StatelessComponent {
   Component build(BuildContext context) => const section(
     id: 'quick-start',
     classes: 'docs-section',
-    attributes: {'aria-labelledby': 'quick-start-title'},
+    attributes: {'aria-labelledby': 'quick-start-title', 'data-reveal': ''},
     [
       h2(id: 'quick-start-title', [
         .text('Quick Start'),
@@ -46,6 +46,7 @@ filter.censor('FUCKER', bleepType: .random); // e.g. KQPYMD''',
       ),
       aside(
         classes: 'docs-callout docs-callout-tip',
+        attributes: {'data-reveal': '', 'data-spotlight': ''},
         [
           p(classes: 'docs-callout-title', [.text('Tip')]),
           div(classes: 'docs-callout-body', [

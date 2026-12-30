@@ -1,6 +1,6 @@
 part of '../language.dart';
 
-const _ptWords = <String>[
+const _ptWords = [
   'abestalhado',
   'abestallhada',
   'aborto',
