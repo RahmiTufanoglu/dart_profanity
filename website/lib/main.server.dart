@@ -10,12 +10,12 @@ void main() {
     const Document(
       lang: 'en',
       base: './',
-      title: 'dart_profanity — Clean text in Dart. Zero dependencies.',
+      title: 'dart_profanity — Documentation',
       meta: {
         'description':
             'Detect and censor profanity across 8 languages in pure Dart. '
             'Flexible masking, Unicode-safe, zero dependencies.',
-        'theme-color': '#111113',
+        'theme-color': '#07080F',
       },
       head: [
         link(rel: 'icon', href: 'favicon.svg', type: 'image/svg+xml'),

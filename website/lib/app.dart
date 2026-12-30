@@ -1,26 +1,44 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-import 'features/api_reference/api_section.dart';
-import 'features/capabilities/capabilities_section.dart';
-import 'features/hero/hero_section.dart';
-import 'features/how_it_works/how_it_works_section.dart';
-import 'features/languages/languages_section.dart';
+import 'features/docs/api_section.dart';
+import 'features/docs/censoring_section.dart';
+import 'features/docs/docs_banner.dart';
+import 'features/docs/flutter_section.dart';
+import 'features/docs/installation_section.dart';
+import 'features/docs/languages_section.dart';
+import 'features/docs/quick_start_section.dart';
+import 'features/layout/docs_sidebar.dart';
+import 'features/layout/docs_toc.dart';
 import 'features/layout/site_footer.dart';
 import 'features/layout/site_header.dart';
 
 class const App({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) => const .fragment([
-    a(href: '#main', classes: 'skip-link', [.text('Skip to content')]),
+    a(href: '#main', classes: 'skip-link', [.text('Skip to documentation')]),
     SiteHeader(),
-    main_(id: 'main', [
-      HeroSection(),
-      CapabilitiesSection(),
-      HowItWorksSection(),
-      LanguagesSection(),
-      ApiSection(),
+    div(classes: 'docs-shell', [
+      DocsSidebar(),
+      main_(id: 'main', classes: 'docs-main', [
+        article(classes: 'docs-article', [
+          DocsBanner(),
+          InstallationSection(),
+          QuickStartSection(),
+          CensoringSection(),
+          LanguagesSection(),
+          FlutterSection(),
+          ApiSection(),
+          SiteFooter(),
+        ]),
+      ]),
+      DocsToc(),
     ]),
-    SiteFooter(),
+    div(
+      id: 'docs-drawer-backdrop',
+      classes: 'drawer-backdrop',
+      attributes: {'hidden': '', 'aria-hidden': 'true'},
+      [],
+    ),
   ]);
 }

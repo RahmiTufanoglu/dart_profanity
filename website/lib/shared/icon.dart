@@ -17,6 +17,10 @@ enum const AppIcon(final String pathData) {
     'a13 13 0 0 0-6 0C6.5 3.6 5.3 4 5.3 4 4.9 5 4.8 6 5 7'
     'a4.7 4.7 0 0 0-1.5 3.5c0 4.5 3 5.7 6 6-.6.5-.6 1.1-.5 2V22',
   ),
+  menu('M4 7h16M4 12h16M4 17h16'),
+  close('M6 6l12 12M18 6 6 18'),
+  externalLink('M14 4h6v6M10 14 20 4M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5'),
+  check('M5 13l4 4L19 7'),
 }
 
 class const Icon(final AppIcon icon, {super.key}) extends StatelessComponent {

@@ -6,18 +6,14 @@ import '../../shared/site_links.dart';
 class const SiteFooter({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) => const footer(
-    classes: 'site-footer content-width',
+    classes: 'docs-footer',
     [
-      div(classes: 'footer-brand', [
-        img(src: 'favicon.svg', alt: '', width: 22, height: 22),
-        span([.text('dart_profanity')]),
-      ]),
-      p([
-        .text('Built with '),
+      p([.text('dart_profanity v2.0.0 · MIT License')]),
+      div(classes: 'docs-footer-links', [
         a(href: jasprUrl, [.text('Jaspr')]),
-        .text('. Pure Dart, zero dependencies.'),
+        a(href: pubDevUrl, [.text('pub.dev')]),
+        a(href: repositoryUrl, [.text('GitHub')]),
       ]),
-      a(href: repositoryUrl, [.text('Source code')]),
     ],
   );
 }
