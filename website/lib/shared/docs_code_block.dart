@@ -4,18 +4,17 @@ import 'package:jaspr/jaspr.dart';
 import 'icon.dart';
 
 class const DocsCodeBlock({
+  required final String title,
   required final String codeText,
-  final String? title,
   final String language = 'dart',
   super.key,
 }) extends StatelessComponent {
   @override
   Component build(BuildContext context) => div(
     classes: 'docs-code-block',
-    attributes: {'data-lang': language},
     [
       div(classes: 'docs-code-header', [
-        span(classes: 'docs-code-title', [.text(title ?? language)]),
+        span(classes: 'docs-code-title', [.text(title)]),
         const button(
           classes: 'copy-code-btn',
           type: .button,

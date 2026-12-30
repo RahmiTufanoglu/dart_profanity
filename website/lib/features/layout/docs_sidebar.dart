@@ -1,8 +1,14 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
-import '../../shared/docs_nav_data.dart';
 import '../../shared/icon.dart';
+
+const _navItems = <(String href, String label)>[
+  ('#overview', 'Overview'),
+  ('#quick-start', 'Quick Start'),
+  ('#languages', 'Languages'),
+  ('#api', 'API Reference'),
+];
 
 class const DocsSidebar({super.key}) extends StatelessComponent {
   @override
@@ -24,20 +30,13 @@ class const DocsSidebar({super.key}) extends StatelessComponent {
       nav(
         classes: 'sidebar-nav',
         [
-          for (final group in docsNavGroups)
-            div(classes: 'sidebar-group', [
-              p(classes: 'sidebar-group-title', [.text(group.title)]),
-              ul(classes: 'sidebar-list', [
-                for (final item in group.items)
-                  li([
-                    a(
-                      href: item.href,
-                      classes: 'sidebar-link',
-                      [.text(item.label)],
-                    ),
-                  ]),
+          const p(classes: 'sidebar-group-title', [.text('Documentation')]),
+          ul(classes: 'sidebar-list', [
+            for (final (href, label) in _navItems)
+              li([
+                a(href: href, classes: 'sidebar-link', [.text(label)]),
               ]),
-            ]),
+          ]),
         ],
       ),
     ],

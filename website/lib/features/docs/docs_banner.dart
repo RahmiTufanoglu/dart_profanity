@@ -1,10 +1,13 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import '../../shared/docs_code_block.dart';
+import '../../shared/site_links.dart';
+
 class const DocsBanner({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) => const section(
-    id: 'introduction',
+    id: 'overview',
     classes: 'docs-section docs-intro',
     attributes: {'aria-labelledby': 'doc-title'},
     [
@@ -23,61 +26,22 @@ class const DocsBanner({super.key}) extends StatelessComponent {
           ],
         ),
         div(classes: 'docs-banner-inner', [
-          p(classes: 'docs-breadcrumb', [.text('Documentation / Introduction')]),
           h1(id: 'doc-title', [.text('dart_profanity')]),
           p(classes: 'docs-lead', [
-            .text(
-              'Pure-Dart profanity detection and censoring across 8 built-in languages. '
-              'Zero dependencies, Unicode-safe, and ready for Flutter, CLI, and server apps.',
-            ),
+            .text('Detect and censor profanity across 8 languages in pure Dart. Zero dependencies.'),
           ]),
           div(classes: 'docs-meta-row', [
-            span(classes: 'docs-badge', [.text('v2.0.0')]),
-            span(classes: 'docs-badge', [.text('Dart ^3.13')]),
-            span(classes: 'docs-badge', [.text('Zero dependencies')]),
-            span(classes: 'docs-badge', [.text('8 languages')]),
+            span(classes: 'docs-badge', [.text(packageVersion)]),
+            span(classes: 'docs-badge', [.text('Zero deps')]),
             span(classes: 'docs-badge', [.text('MIT')]),
           ]),
         ]),
       ]),
-      p(classes: 'docs-section-lead', [
-        .text('At a glance'),
-      ]),
-      dl(classes: 'docs-spec-list', [
-        div(classes: 'docs-spec-row', [
-          dt([.text('Masking strategies')]),
-          dd([
-            code([.text('CensorType.full')]),
-            .text(' or '),
-            code([.text('CensorType.firstLetter')]),
-            .text(', paired with '),
-            code([.text('.asterisk')]),
-            .text(' or case-preserving '),
-            code([.text('.random')]),
-            .text(' output.'),
-          ]),
-        ]),
-        div(classes: 'docs-spec-row', [
-          dt([.text('Unicode & normalization')]),
-          dd([
-            .text('Diacritic folding (e.g. Turkish '),
-            code([.text('İ/ı')]),
-            .text(', '),
-            code([.text('ş/ș')]),
-            .text(', '),
-            code([.text('ç')]),
-            .text('), longest-match-first matching, and UTF-16 emoji surrogate-pair safety.'),
-          ]),
-        ]),
-        div(classes: 'docs-spec-row', [
-          dt([.text('Runtime footprint')]),
-          dd([
-            .text('Pure Dart with zero external dependencies. Dictionaries are deduplicated and compiled once per '),
-            code([.text('Profanity')]),
-            .text(' instance.'),
-          ]),
-        ]),
-      ]),
+      DocsCodeBlock(
+        title: 'Install',
+        language: 'bash',
+        codeText: 'dart pub add dart_profanity',
+      ),
     ],
   );
 }

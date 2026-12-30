@@ -29,16 +29,14 @@ class const SiteHeader({super.key}) extends StatelessComponent {
             [
               img(src: 'favicon.svg', alt: '', width: 22, height: 22),
               span([.text('dart_profanity')]),
-              span(classes: 'version-pill', [.text('v2.0.0')]),
+              span(classes: 'version-pill', [.text(packageVersion)]),
             ],
           ),
         ]),
         nav(
           classes: 'topbar-nav',
-          attributes: {'aria-label': 'Top navigation'},
+          attributes: {'aria-label': 'External links'},
           [
-            a(href: '#quick-start', classes: 'topbar-link', [.text('Guides')]),
-            a(href: '#api-profanity', classes: 'topbar-link', [.text('API')]),
             a(
               href: pubDevUrl,
               classes: 'topbar-link',

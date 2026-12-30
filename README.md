@@ -179,11 +179,8 @@ because the underlying regular expression is compiled once in the constructor:
 import 'package:dart_profanity/dart_profanity.dart';
 
 /// Moderates user-generated messages and form inputs.
-class MessageModerator {
-  MessageModerator({List<String> languages = const [Language.en]})
-      : _filter = Profanity(languages: languages);
-
-  final Profanity _filter;
+class MessageModerator({List<String> languages = const [Language.en]}) {
+  final _filter = Profanity(languages: languages);
 
   /// Returns a sanitized message with profanity partially masked.
   String sanitize(String message) =>

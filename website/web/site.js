@@ -1,19 +1,3 @@
-function bindCopy(btn, getText, onSuccess, onReset, { onError, delay = 2000 } = {}) {
-  if (!btn || !navigator.clipboard) return;
-  let timer;
-  btn.hidden = false;
-  btn.addEventListener('click', async () => {
-    clearTimeout(timer);
-    try {
-      await navigator.clipboard.writeText(getText());
-      onSuccess();
-    } catch {
-      onError?.();
-    }
-    timer = setTimeout(onReset, delay);
-  });
-}
-
 const escapeHtml = (str) =>
   str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -63,20 +47,26 @@ document.querySelectorAll('.docs-code-block').forEach((block) => {
   const codeEl = block.querySelector('code');
   if (!codeEl) return;
   const rawSnippet = codeEl.textContent;
-  bindCopy(
-    copyBtn,
-    () => rawSnippet,
-    () => {
-      copyBtn.classList.add('copied');
-      copyBtn.setAttribute('aria-label', 'Code snippet copied');
-      copyBtn.setAttribute('title', 'Copied!');
-    },
-    () => {
-      copyBtn.classList.remove('copied');
-      copyBtn.setAttribute('aria-label', 'Copy code snippet');
-      copyBtn.setAttribute('title', 'Copy code');
-    },
-  );
+  if (copyBtn && navigator.clipboard) {
+    let timer;
+    copyBtn.hidden = false;
+    copyBtn.addEventListener('click', async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(rawSnippet);
+        copyBtn.classList.add('copied');
+        copyBtn.setAttribute('aria-label', 'Code snippet copied');
+        copyBtn.setAttribute('title', 'Copied!');
+      } catch {
+        // Ignore clipboard permission errors
+      }
+      timer = setTimeout(() => {
+        copyBtn.classList.remove('copied');
+        copyBtn.setAttribute('aria-label', 'Copy code snippet');
+        copyBtn.setAttribute('title', 'Copy code');
+      }, 2000);
+    });
+  }
   if (codeEl.classList.contains('lang-dart')) {
     codeEl.innerHTML = highlightDart(rawSnippet);
   }
@@ -117,12 +107,10 @@ initDocsDrawer();
 
 /* ---------- Active Section Scroll-Spy ---------- */
 function initScrollSpy() {
-  const navLinks = Array.from(document.querySelectorAll('.sidebar-link, .toc-link'));
-  const targets = Array.from(
-    document.querySelectorAll(
-      '#introduction, #installation, #quick-start, #censoring, #languages, #flutter, #api-profanity, #api-censor-type, #api-bleep-type, #api-language',
-    ),
-  );
+  const navLinks = Array.from(document.querySelectorAll('.sidebar-link'));
+  const targets = navLinks
+    .map((link) => document.getElementById(link.hash.slice(1)))
+    .filter(Boolean);
   if (!targets.length || !navLinks.length) return;
 
   function setActive(id) {
@@ -140,7 +128,6 @@ function initScrollSpy() {
 
   setActive(targets[0].id);
 
-  if (typeof IntersectionObserver === 'undefined') return;
   const visible = new Set();
 
   const observer = new IntersectionObserver(
@@ -166,34 +153,6 @@ function initScrollSpy() {
 initScrollSpy();
 
 /* ---------- WebGL Ribbed Glass Complementary Ribbon ---------- */
-const COMPLEMENTARY_HEX = [
-  '#07080F',
-  '#1F4BFF',
-  '#FFF0DC',
-  '#FF8F2B',
-  '#E8382C',
-  '#07080F',
-];
-
-function srgbToLinear(c) {
-  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
-
-function hexToOklab(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = srgbToLinear(((n >> 16) & 255) / 255);
-  const g = srgbToLinear(((n >> 8) & 255) / 255);
-  const b = srgbToLinear((n & 255) / 255);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return [
-    0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
-  ];
-}
-
 const VERTEX_SHADER_SRC = `
   attribute vec2 a_pos;
   void main() {
@@ -207,7 +166,6 @@ const FRAGMENT_SHADER_SRC = `
   uniform vec2 u_resolution;
   uniform float u_dpr;
   uniform float u_time;
-  uniform vec3 u_stops[6];
 
   const float TAU = 6.28318530718;
   const float PI = 3.14159265359;
@@ -229,14 +187,14 @@ const FRAGMENT_SHADER_SRC = `
     return (p.y - (centerY - bandHeight * 0.5)) / bandHeight;
   }
 
-  // Sample complementary stop list in OKLab so the pale middle stays bright
+  // Precomputed OKLab stops for #07080F, #1F4BFF, #FFF0DC, #FF8F2B, #E8382C, #07080F
   vec3 sampleOklab(float t) {
-    vec3 c = u_stops[0];
-    c = mix(c, u_stops[1], smoothstep(0.00, 0.20, t));
-    c = mix(c, u_stops[2], smoothstep(0.20, 0.44, t));
-    c = mix(c, u_stops[3], smoothstep(0.44, 0.64, t));
-    c = mix(c, u_stops[4], smoothstep(0.64, 0.82, t));
-    c = mix(c, u_stops[5], smoothstep(0.82, 1.00, t));
+    vec3 c = vec3(0.136984, 0.001878, -0.015746);
+    c = mix(c, vec3(0.521657, -0.020936, -0.265707), smoothstep(0.00, 0.20, t));
+    c = mix(c, vec3(0.961721, 0.007898, 0.029943), smoothstep(0.20, 0.44, t));
+    c = mix(c, vec3(0.756705, 0.094386, 0.141461), smoothstep(0.44, 0.64, t));
+    c = mix(c, vec3(0.611748, 0.186971, 0.103415), smoothstep(0.64, 0.82, t));
+    c = mix(c, vec3(0.136984, 0.001878, -0.015746), smoothstep(0.82, 1.00, t));
     return c;
   }
 
@@ -375,10 +333,6 @@ function initRibbedGlass() {
   const resLoc = gl.getUniformLocation(program, 'u_resolution');
   const dprLoc = gl.getUniformLocation(program, 'u_dpr');
   const timeLoc = gl.getUniformLocation(program, 'u_time');
-  const stopsLoc = gl.getUniformLocation(program, 'u_stops[0]');
-
-  const oklabStops = new Float32Array(COMPLEMENTARY_HEX.flatMap(hexToOklab));
-  gl.uniform3fv(stopsLoc, oklabStops);
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let rafId = 0;
@@ -425,40 +379,27 @@ function initRibbedGlass() {
   resize();
   render(elapsed);
 
-  if (typeof ResizeObserver !== 'undefined') {
-    const resizeObserver = new ResizeObserver(() => {
-      resize();
-      render(reducedMotion.matches ? 2.0 : elapsed);
-    });
-    resizeObserver.observe(container);
-  } else {
-    window.addEventListener('resize', () => {
-      resize();
-      render(reducedMotion.matches ? 2.0 : elapsed);
-    });
-  }
+  new ResizeObserver(() => {
+    resize();
+    render(reducedMotion.matches ? 2.0 : elapsed);
+  }).observe(container);
 
-  if (typeof IntersectionObserver !== 'undefined') {
-    const visibilityObserver = new IntersectionObserver((entries) => {
-      isVisible = entries.some((entry) => entry.isIntersecting);
-      if (isVisible) schedule();
-    });
-    visibilityObserver.observe(container);
-  }
+  new IntersectionObserver((entries) => {
+    isVisible = entries.some((entry) => entry.isIntersecting);
+    if (isVisible) schedule();
+  }).observe(container);
 
-  if (reducedMotion.addEventListener) {
-    reducedMotion.addEventListener('change', () => {
-      if (reducedMotion.matches) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
-        }
-        render(2.0);
-      } else {
-        schedule();
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
       }
-    });
-  }
+      render(2.0);
+    } else {
+      schedule();
+    }
+  });
 
   schedule();
 }
