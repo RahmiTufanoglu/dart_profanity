@@ -9,10 +9,16 @@ class const SiteFooter({super.key}) extends StatelessComponent {
     classes: 'docs-footer',
     attributes: {'data-reveal': ''},
     [
-      p([.text('dart_profanity $packageVersion · MIT')]),
-      div(classes: 'docs-footer-links', [
-        a(href: pubDevUrl, [.text('pub.dev')]),
-        a(href: repositoryUrl, [.text('GitHub')]),
+      div(classes: 'container footer-inner', [
+        div(classes: 'footer-brand', [
+          img(src: 'favicon.svg', alt: '', width: 20, height: 20),
+          span(classes: 'footer-name', [.text('dart_profanity')]),
+          span(classes: 'footer-meta', [.text('$packageVersion · MIT')]),
+        ]),
+        div(classes: 'docs-footer-links', [
+          a(href: pubDevUrl, [.text('pub.dev')]),
+          a(href: repositoryUrl, [.text('GitHub')]),
+        ]),
       ]),
     ],
   );

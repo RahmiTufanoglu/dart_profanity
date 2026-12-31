@@ -10,29 +10,53 @@ class const SiteHeader({super.key}) extends StatelessComponent {
     classes: 'docs-topbar',
     [
       div(classes: 'topbar-inner', [
-        div(classes: 'topbar-left', [
-          button(
-            id: 'docs-menu-toggle',
-            classes: 'menu-toggle',
-            type: .button,
-            attributes: {
-              'aria-label': 'Toggle navigation',
-              'aria-expanded': 'false',
-              'aria-controls': 'docs-sidebar',
-            },
-            [Icon(.menu)],
-          ),
-          a(
-            href: './',
-            classes: 'brand',
-            attributes: {'aria-label': 'dart_profanity documentation home'},
-            [
-              img(src: 'favicon.svg', alt: '', width: 22, height: 22),
-              span([.text('dart_profanity')]),
-              span(classes: 'version-pill', [.text(packageVersion)]),
-            ],
-          ),
-        ]),
+        a(
+          href: './',
+          classes: 'brand',
+          attributes: {'aria-label': 'dart_profanity home'},
+          [
+            img(src: 'favicon.svg', alt: '', width: 24, height: 24),
+            span([.text('dart_profanity')]),
+          ],
+        ),
+        nav(
+          classes: 'topbar-center',
+          attributes: {'aria-label': 'Sections'},
+          [
+            div(
+              classes: 'nav-links',
+              attributes: {'data-nav-links': ''},
+              [
+                span(
+                  classes: 'nav-indicator',
+                  attributes: {
+                    'aria-hidden': 'true',
+                    'data-nav-indicator': '',
+                  },
+                  [],
+                ),
+                a(
+                  href: '#quick-start',
+                  classes: 'nav-link',
+                  attributes: {'data-nav-target': 'quick-start'},
+                  [.text('Quick Start')],
+                ),
+                a(
+                  href: '#languages',
+                  classes: 'nav-link',
+                  attributes: {'data-nav-target': 'languages'},
+                  [.text('Languages')],
+                ),
+                a(
+                  href: '#api',
+                  classes: 'nav-link',
+                  attributes: {'data-nav-target': 'api'},
+                  [.text('API')],
+                ),
+              ],
+            ),
+          ],
+        ),
         nav(
           classes: 'topbar-nav',
           attributes: {'aria-label': 'External links'},

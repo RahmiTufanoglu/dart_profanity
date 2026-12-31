@@ -147,14 +147,30 @@ document.querySelectorAll('.docs-code-block').forEach((block) => {
   }
 });
 
-/* ---------- Interactive Live Redaction Demo ---------- */
+/* ---------- Inline Install Pill Copy ---------- */
+document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+  if (!navigator.clipboard) return;
+  let timer;
+  btn.addEventListener('click', async () => {
+    clearTimeout(timer);
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copyText || '');
+      btn.classList.add('copied');
+    } catch {
+      // Ignore clipboard permission errors
+    }
+    timer = setTimeout(() => btn.classList.remove('copied'), 1900);
+  });
+});
+
+/* ---------- Hero Live API Showcase ---------- */
 function initRedactionDemo() {
   const demo = document.querySelector('[data-redaction-demo]');
   if (!demo) return;
-  const inputEl = demo.querySelector('[data-redaction-input]');
+  const codeEl = demo.querySelector('[data-redaction-code]');
   const resultEl = demo.querySelector('[data-redaction-result]');
   const modeButtons = Array.from(demo.querySelectorAll('[data-redaction-mode]'));
-  if (!inputEl || !resultEl || !modeButtons.length) return;
+  if (!codeEl || !resultEl || !modeButtons.length) return;
 
   const upperChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const scrambleChars = '*#!?@$%';
@@ -168,9 +184,24 @@ function initRedactionDemo() {
   };
 
   const cases = {
-    full: { input: 'Hello, fucker!', prefix: 'Hello, ', bad: 'fucker', masked: () => '******', suffix: '!' },
-    firstLetter: { input: '🖕bitch', prefix: '🖕', bad: 'bitch', masked: () => 'b****', suffix: '' },
-    random: { input: 'FUCKER', prefix: '', bad: 'FUCKER', masked: () => makeRandomMask(6), suffix: '' },
+    full: {
+      code: "filter.censor('Hello, fucker!');",
+      prefix: 'Hello, ',
+      masked: () => '******',
+      suffix: '!',
+    },
+    firstLetter: {
+      code: "filter.censor('🖕bitch', censorType: .firstLetter);",
+      prefix: '🖕',
+      masked: () => 'b****',
+      suffix: '',
+    },
+    random: {
+      code: "filter.censor('FUCKER', bleepType: .random);",
+      prefix: '',
+      masked: () => makeRandomMask(6),
+      suffix: '',
+    },
   };
   const modeOrder = ['full', 'firstLetter', 'random'];
 
@@ -178,6 +209,8 @@ function initRedactionDemo() {
   let scrambleRaf = 0;
   let cycleTimer = 0;
   let demoVisible = true;
+
+  codeEl.innerHTML = highlightDart(cases.full.code);
 
   function applyMode(mode, animate = true) {
     const preset = cases[mode];
@@ -190,8 +223,8 @@ function initRedactionDemo() {
       btn.setAttribute('aria-pressed', String(active));
     });
 
+    codeEl.innerHTML = highlightDart(preset.code);
     const targetMask = preset.masked();
-    inputEl.textContent = preset.input;
 
     cancelAnimationFrame(scrambleRaf);
     if (!animate || reducedMotion.matches) {
@@ -210,7 +243,7 @@ function initRedactionDemo() {
       const settled = Math.floor(t * targetMask.length);
       let mid = '';
       for (let i = 0; i < targetMask.length; i++) {
-        if (i < settled || targetMask[i] === 'b' && mode === 'firstLetter' && i === 0) {
+        if (i < settled || (targetMask[i] === 'b' && mode === 'firstLetter' && i === 0)) {
           mid += targetMask[i];
         } else {
           mid += pool[Math.floor(Math.random() * pool.length)];
@@ -233,7 +266,7 @@ function initRedactionDemo() {
     cycleTimer = setInterval(() => {
       const nextIdx = (modeOrder.indexOf(currentMode) + 1) % modeOrder.length;
       applyMode(modeOrder[nextIdx], true);
-    }, 3600);
+    }, 3800);
   }
 
   modeButtons.forEach((btn) => {
@@ -257,12 +290,66 @@ function initRedactionDemo() {
 
 initRedactionDemo();
 
-/* ---------- Interactive Language Chip Switcher ---------- */
+/* ---------- Quick Start Example Switcher ---------- */
+function initExampleTabs() {
+  const tabs = Array.from(document.querySelectorAll('[data-example-tab]'));
+  const block = document.querySelector('[data-code-id="quickstart-code"]');
+  const codeEl = block?.querySelector('code');
+  if (!tabs.length || !block || !codeEl) return;
+
+  const snippets = {
+    basic: `import 'package:dart_profanity/dart_profanity.dart';
+
+final filter = Profanity();
+
+filter.containsProfanity('You are an aSShole.'); // true
+filter.censor('Hello, fucker!'); // Hello, ******!`,
+    masking: `import 'package:dart_profanity/dart_profanity.dart';
+
+final filter = Profanity();
+
+filter.censor('🖕bitch', censorType: .firstLetter); // 🖕b****
+filter.censor('FUCKER', bleepType: .random); // e.g. KQPYMD
+filter.censor('damn', bleepType: .mask(3)); // ***`,
+    multilang: `import 'package:dart_profanity/dart_profanity.dart';
+
+// Enable all 8 built-in languages at once
+final filter = Profanity(languages: Language.codes);
+
+filter.containsProfanity('Merhaba orospu!'); // true
+filter.censor('Du Arschloch!'); // Du *********!`,
+  };
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.dataset.exampleTab || 'basic';
+      const source = snippets[key];
+      if (!source) return;
+
+      tabs.forEach((other) => {
+        const active = other === tab;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-selected', String(active));
+      });
+
+      codeSources.set(block, source);
+      codeEl.innerHTML = highlightDart(source);
+      block.classList.remove('is-updated');
+      void block.offsetWidth;
+      block.classList.add('is-updated');
+    });
+  });
+}
+
+initExampleTabs();
+
+/* ---------- Languages 4x2 Switcher + Inline Copy ---------- */
 function initLanguageSwitcher() {
   const chips = Array.from(document.querySelectorAll('[data-lang-chip]'));
-  const block = document.querySelector('[data-code-id="lang-lookup"]');
-  const codeEl = block?.querySelector('code');
-  if (!chips.length || !block || !codeEl) return;
+  const preview = document.querySelector('[data-lang-preview]');
+  const codeEl = preview?.querySelector('[data-lang-preview-code]');
+  const copyBtn = preview?.querySelector('[data-copy-target="lang-preview"]');
+  if (!chips.length || !preview || !codeEl) return;
 
   const varNames = {
     en: 'englishWords',
@@ -275,6 +362,9 @@ function initLanguageSwitcher() {
     tr: 'turkishWords',
   };
 
+  let currentSnippet = codeEl.textContent;
+  codeEl.innerHTML = highlightDart(currentSnippet);
+
   chips.forEach((chip) => {
     chip.addEventListener('click', () => {
       const code = chip.dataset.langChip || 'de';
@@ -286,100 +376,109 @@ function initLanguageSwitcher() {
         other.setAttribute('aria-pressed', String(active));
       });
 
-      const nextSource = `final filter = Profanity(languages: Language.codes);\nfinal ${varName} = Language.wordsFor(Language.${code});`;
-      codeSources.set(block, nextSource);
-      codeEl.innerHTML = highlightDart(nextSource);
-
-      block.classList.remove('is-updated');
-      void block.offsetWidth;
-      block.classList.add('is-updated');
+      currentSnippet = `final ${varName} = Language.wordsFor(Language.${code});`;
+      codeEl.innerHTML = highlightDart(currentSnippet);
+      preview.classList.remove('is-updated');
+      void preview.offsetWidth;
+      preview.classList.add('is-updated');
     });
   });
+
+  if (copyBtn && navigator.clipboard) {
+    let timer;
+    copyBtn.hidden = false;
+    copyBtn.addEventListener('click', async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(currentSnippet);
+        copyBtn.classList.add('copied');
+      } catch {
+        // Ignore clipboard permission errors
+      }
+      timer = setTimeout(() => copyBtn.classList.remove('copied'), 1900);
+    });
+  }
 }
 
 initLanguageSwitcher();
 
-/* ---------- Smooth Mobile Sidebar Drawer ---------- */
-function initDocsDrawer() {
-  const sidebar = document.getElementById('docs-sidebar');
-  const toggleBtn = document.getElementById('docs-menu-toggle');
-  const closeBtn = document.getElementById('docs-menu-close');
-  const backdrop = document.getElementById('docs-drawer-backdrop');
-  if (!sidebar || !toggleBtn || !backdrop) return;
+/* ---------- Tabbed Compact API Reference ---------- */
+function initApiTabs() {
+  const wrap = document.querySelector('[data-api-tabs]');
+  const indicator = document.querySelector('[data-api-indicator]');
+  const tabs = Array.from(document.querySelectorAll('[data-api-tab]'));
+  const panels = Array.from(document.querySelectorAll('[data-api-panel]'));
+  if (!wrap || !indicator || !tabs.length || !panels.length) return;
 
-  backdrop.hidden = false;
+  document.documentElement.classList.add('api-tabs-ready');
 
-  function setOpen(open) {
-    sidebar.classList.toggle('is-open', open);
-    backdrop.classList.toggle('is-open', open);
-    backdrop.setAttribute('aria-hidden', String(!open));
-    toggleBtn.setAttribute('aria-expanded', String(open));
-    if (open) {
-      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-    }
-  }
-
-  toggleBtn.addEventListener('click', () => {
-    setOpen(!sidebar.classList.contains('is-open'));
-  });
-  closeBtn?.addEventListener('click', () => setOpen(false));
-  backdrop.addEventListener('click', () => setOpen(false));
-
-  sidebar.querySelectorAll('.sidebar-link').forEach((link) => {
-    link.addEventListener('click', () => setOpen(false));
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && sidebar.classList.contains('is-open')) {
-      setOpen(false);
-    }
-  });
-}
-
-initDocsDrawer();
-
-/* ---------- Scroll Progress, Topbar Elevation & Gliding Sidebar Scroll-Spy ---------- */
-function initScrollChromeAndSpy() {
-  const topbar = document.querySelector('.docs-topbar');
-  const indicator = document.querySelector('[data-sidebar-indicator]');
-  const navLinks = Array.from(document.querySelectorAll('.sidebar-link'));
-  const targets = navLinks
-    .map((link) => document.getElementById(link.hash.slice(1)))
-    .filter(Boolean);
-
-  if (indicator && navLinks.length) {
-    document.documentElement.classList.add('sidebar-pill-ready');
-  }
-
-  let activeId = '';
-
-  function updateSidebarIndicator() {
-    if (!indicator) return;
-    const activeLink = navLinks.find((link) => link.classList.contains('is-active'));
-    if (!activeLink || activeLink.offsetHeight === 0) {
+  function updateIndicator() {
+    const active = tabs.find((t) => t.classList.contains('is-active'));
+    if (!active || active.offsetWidth === 0) {
       indicator.classList.remove('is-visible');
       return;
     }
-    const row = activeLink.closest('li') || activeLink;
-    indicator.style.setProperty('--ind-y', `${row.offsetTop}px`);
-    indicator.style.setProperty('--ind-h', `${activeLink.offsetHeight}px`);
+    indicator.style.setProperty('--tab-x', `${active.offsetLeft}px`);
+    indicator.style.setProperty('--tab-w', `${active.offsetWidth}px`);
+    indicator.classList.add('is-visible');
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.apiTab;
+      tabs.forEach((other) => {
+        const active = other === tab;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-selected', String(active));
+      });
+      panels.forEach((panel) => {
+        panel.classList.toggle('is-active', panel.dataset.apiPanel === target);
+      });
+      updateIndicator();
+    });
+  });
+
+  requestAnimationFrame(updateIndicator);
+  document.fonts?.ready.then(updateIndicator);
+  window.addEventListener('resize', updateIndicator);
+}
+
+initApiTabs();
+
+/* ---------- Scroll Progress, Topbar Elevation & Gliding Nav Indicator ---------- */
+function initScrollChromeAndSpy() {
+  const topbar = document.querySelector('.docs-topbar');
+  const indicator = document.querySelector('[data-nav-indicator]');
+  const navLinksWrap = document.querySelector('[data-nav-links]');
+  const navLinks = Array.from(document.querySelectorAll('[data-nav-target]'));
+  const targets = navLinks
+    .map((link) => document.getElementById(link.dataset.navTarget || ''))
+    .filter(Boolean);
+
+  let activeId = '';
+
+  function updateNavIndicator() {
+    if (!indicator || !navLinksWrap) return;
+    const activeLink = navLinks.find((link) => link.classList.contains('is-active'));
+    if (!activeLink || getComputedStyle(navLinksWrap).display === 'none' || activeLink.offsetWidth === 0) {
+      indicator.classList.remove('is-visible');
+      return;
+    }
+    indicator.style.setProperty('--ind-x', `${activeLink.offsetLeft}px`);
+    indicator.style.setProperty('--ind-w', `${activeLink.offsetWidth}px`);
     indicator.classList.add('is-visible');
   }
 
   function setActive(id) {
-    if (!id || id === activeId) return;
+    if (id === activeId) return;
     activeId = id;
-    const hash = `#${id}`;
     navLinks.forEach((link) => {
-      const active = link.getAttribute('href') === hash;
+      const active = link.dataset.navTarget === id;
       link.classList.toggle('is-active', active);
-      if (active) {
-        link.setAttribute('aria-current', 'location');
-      } else {
-        link.removeAttribute('aria-current');
-      }
+      if (active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
     });
-    updateSidebarIndicator();
+    updateNavIndicator();
   }
 
   function updateScroll() {
@@ -388,21 +487,20 @@ function initScrollChromeAndSpy() {
     document.documentElement.style.setProperty('--scroll-progress', progress.toFixed(4));
     if (topbar) topbar.dataset.scrolled = window.scrollY > 12 ? 'true' : 'false';
 
-    if (targets.length) {
-      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
-      if (atBottom) {
-        setActive(targets[targets.length - 1].id);
-        return;
-      }
-      const focalY = (topbar?.offsetHeight || 56) + 110;
-      let current = targets[0].id;
-      for (const el of targets) {
-        if (el.getBoundingClientRect().top <= focalY) {
-          current = el.id;
-        }
-      }
-      setActive(current);
+    if (!targets.length) return;
+    const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+    if (atBottom) {
+      setActive(targets[targets.length - 1].id);
+      return;
     }
+    const focalY = (topbar?.offsetHeight || 60) + 140;
+    let current = '';
+    for (const el of targets) {
+      if (el.getBoundingClientRect().top <= focalY) {
+        current = el.id;
+      }
+    }
+    setActive(current);
   }
 
   let raf = 0;
@@ -416,29 +514,15 @@ function initScrollChromeAndSpy() {
   };
 
   updateScroll();
+  document.fonts?.ready.then(updateNavIndicator);
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', () => {
     schedule();
-    updateSidebarIndicator();
+    updateNavIndicator();
   });
 }
 
 initScrollChromeAndSpy();
-
-/* ---------- Heading Anchor Copy Feedback ---------- */
-document.querySelectorAll('.heading-anchor').forEach((anchor) => {
-  anchor.addEventListener('click', async () => {
-    if (!navigator.clipboard) return;
-    try {
-      const url = new URL(anchor.getAttribute('href') || '', window.location.href).href;
-      await navigator.clipboard.writeText(url);
-      anchor.classList.add('is-copied');
-      setTimeout(() => anchor.classList.remove('is-copied'), 1500);
-    } catch {
-      // Ignore clipboard permission errors
-    }
-  });
-});
 
 /* ---------- Kinetic Scroll Reveals ---------- */
 if (!reducedMotion.matches && 'IntersectionObserver' in window) {
@@ -488,7 +572,7 @@ if (!reducedMotion.matches && finePointer.matches) {
   });
 }
 
-/* ---------- WebGL Ribbed Glass Complementary Ribbon (Pointer + Scroll Reactive) ---------- */
+/* ---------- WebGL Ribbed Glass Wave (Cobalt → Periwinkle → Cream → Cyan → Mint) ---------- */
 const VERTEX_SHADER_SRC = `
   attribute vec2 a_pos;
   void main() {
@@ -519,8 +603,8 @@ const FRAGMENT_SHADER_SRC = `
   float ribbonField(vec2 p, float time, float scrollShift) {
     float bigWave = 0.048 * sin(p.x * 4.8 - time * (TAU / 9.0));
     float smallWave = 0.016 * sin(p.x * 11.4 + time * (TAU / 4.2) + 1.1);
-    float centerY = 0.81 - scrollShift * 0.07 - 0.035 * (p.x - 0.5) + bigWave + smallWave;
-    float bandHeight = 0.36;
+    float centerY = 0.72 - scrollShift * 0.08 - 0.035 * (p.x - 0.5) + bigWave + smallWave;
+    float bandHeight = 0.42;
     return (p.y - (centerY - bandHeight * 0.5)) / bandHeight;
   }
 
@@ -568,7 +652,6 @@ const FRAGMENT_SHADER_SRC = `
     float ribCenterX = (ribIndex + 0.5) * RIB_WIDTH;
     float centered = ribLocal - 0.5;
 
-    // Subtle cursor-driven glass refraction & specular boost across nearby ribs
     float pDist = abs(uv.x - u_pointer.x);
     float pInfluence = exp(-pDist * pDist * 26.0) * u_pointer_active;
     float lens = centered * (2.35 + pInfluence * 0.45) + 0.18 * sin(centered * PI);
@@ -618,7 +701,7 @@ function compileShader(gl, type, source) {
 function initRibbedGlass() {
   const canvas = document.getElementById('ribbed-glass-canvas');
   if (!canvas) return;
-  const container = canvas.closest('.docs-banner') || canvas.parentElement;
+  const container = canvas.closest('.hero-stage') || canvas.parentElement;
   if (!container) return;
 
   const gl = canvas.getContext('webgl', {
@@ -628,7 +711,6 @@ function initRibbedGlass() {
     stencil: false,
     preserveDrawingBuffer: false,
   });
-
   if (!gl) {
     canvas.hidden = true;
     return;

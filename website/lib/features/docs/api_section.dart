@@ -5,28 +5,62 @@ class const ApiSection({super.key}) extends StatelessComponent {
   @override
   Component build(BuildContext context) => const section(
     id: 'api',
-    classes: 'docs-section',
+    classes: 'container landing-section',
     attributes: {'aria-labelledby': 'api-title', 'data-reveal': ''},
     [
-      h2(id: 'api-title', [
-        .text('API Reference'),
-        a(
-          href: '#api',
-          classes: 'heading-anchor',
-          attributes: {'aria-label': 'Link to API Reference'},
+      div(classes: 'api-header', [
+        div([
+          p(classes: 'section-eyebrow', [.text('Reference')]),
+          h2(id: 'api-title', [.text('Compact API.')]),
+        ]),
+        div(
+          classes: 'api-tabs',
+          attributes: {
+            'data-api-tabs': '',
+            'role': 'tablist',
+            'aria-label': 'API reference category',
+          },
           [
-            .text('#'),
+            span(
+              classes: 'api-tab-indicator',
+              attributes: {'aria-hidden': 'true', 'data-api-indicator': ''},
+              [],
+            ),
+            button(
+              type: .button,
+              classes: 'api-tab is-active',
+              attributes: {
+                'data-api-tab': 'methods',
+                'role': 'tab',
+                'aria-selected': 'true',
+              },
+              [.text('Profanity')],
+            ),
+            button(
+              type: .button,
+              classes: 'api-tab',
+              attributes: {
+                'data-api-tab': 'types',
+                'role': 'tab',
+                'aria-selected': 'false',
+              },
+              [.text('Enums & Types')],
+            ),
           ],
         ),
       ]),
       div(
-        classes: 'docs-table-wrap',
-        attributes: {'data-reveal': '', 'data-spotlight': ''},
+        classes: 'docs-table-wrap api-panel is-active',
+        attributes: {
+          'data-api-panel': 'methods',
+          'data-spotlight': '',
+          'role': 'tabpanel',
+        },
         [
           table(classes: 'docs-table', [
             thead([
               tr([
-                th([.text('Profanity')]),
+                th([.text('Member')]),
                 th([.text('Default')]),
                 th([.text('Description')]),
               ]),
@@ -64,8 +98,12 @@ class const ApiSection({super.key}) extends StatelessComponent {
         ],
       ),
       div(
-        classes: 'docs-table-wrap',
-        attributes: {'data-reveal': '', 'data-spotlight': ''},
+        classes: 'docs-table-wrap api-panel',
+        attributes: {
+          'data-api-panel': 'types',
+          'data-spotlight': '',
+          'role': 'tabpanel',
+        },
         [
           table(classes: 'docs-table', [
             thead([
